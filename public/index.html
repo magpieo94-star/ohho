@@ -150,6 +150,13 @@
   }
   .case-section{margin:0 0 42px;text-align:left;}
   .case-section:last-child{margin-bottom:0;}
+  /* optional per-section heading — used by the films collection so each
+     video reads as its own project rather than one continuous run */
+  .case-section-title{
+    font-weight:300;font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+    opacity:.55;margin:0 0 11px;padding-bottom:9px;
+    border-bottom:1px solid rgba(0,0,0,.14);
+  }
   .case-section-images{display:flex;flex-direction:column;gap:12px;margin:0 0 16px;}
   .case-img-row{display:flex;gap:12px;}
   .case-img-row-multi > .case-img-wrap{flex:1 1 0;min-width:0;}
@@ -172,6 +179,64 @@
     opacity:.55;margin-top:6px;
   }
   .case-section-caption{font-weight:300;font-size:11px;line-height:1.85;opacity:.85;text-align:justify;}
+  /* the opening screen's controls — a visitor can push the name around
+     before tapping in. Fades away with the rest of the home state and is
+     lifted out of the tap-target stack so the tap still reaches #hit. */
+  .drift-hud{
+    position:fixed; left:0; right:0; bottom:0; z-index:3;
+    display:flex; flex-direction:column; align-items:center; gap:13px;
+    padding:0 20px calc(26px + env(safe-area-inset-bottom,0px));
+    opacity:0; pointer-events:none; transition:opacity .9s ease;
+  }
+  .drift-hud.show{ opacity:1; }
+  .drift-hud.show label{ pointer-events:auto; }
+  .drift-hud-hint{
+    font-weight:200; font-size:8.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink,#AFD2E6); opacity:.34;
+  }
+  .drift-hud-rows{
+    display:flex; flex-wrap:wrap; justify-content:center; gap:10px 26px; max-width:660px;
+  }
+  .drift-hud label{
+    display:flex; align-items:center; gap:9px;
+    font-weight:200; font-size:8px; letter-spacing:.14em;
+    color:var(--ink,#AFD2E6); opacity:.5;
+  }
+  .drift-hud label span{ min-width:40px; }
+  .drift-hud input[type=range]{
+    -webkit-appearance:none; appearance:none; width:82px; height:12px;
+    background:transparent; cursor:pointer;
+  }
+  .drift-hud input[type=range]::-webkit-slider-runnable-track{
+    height:1px; background:currentColor; opacity:.45;
+  }
+  .drift-hud input[type=range]::-moz-range-track{
+    height:1px; background:currentColor; opacity:.45;
+  }
+  .drift-hud input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:7px; height:7px; border-radius:50%;
+    background:currentColor; margin-top:-3px;
+  }
+  .drift-hud input[type=range]::-moz-range-thumb{
+    width:7px; height:7px; border:none; border-radius:50%; background:currentColor;
+  }
+  @media (max-width:520px){
+    .drift-hud-rows{ gap:9px 18px; }
+    .drift-hud input[type=range]{ width:64px; }
+  }
+
+  /* rights notice closing every case study, plus About and Contact */
+  .case-legal{
+    font-weight:300;font-size:8px;line-height:1.95;letter-spacing:.01em;
+    opacity:.42;text-align:left;margin:40px 0 0;padding-top:15px;
+    border-top:1px solid rgba(0,0,0,.12);
+  }
+  .panel-legal{
+    font-weight:300;font-size:8px;line-height:1.95;letter-spacing:.01em;
+    opacity:.42;text-align:left;max-width:560px;
+    margin:46px auto 0;padding-top:15px;
+    border-top:1px solid rgba(0,0,0,.12);
+  }
   @media (min-width:561px){
     .case-img-row-multi{width:107%;margin-left:-3.5%;}
   }
@@ -234,10 +299,19 @@
 </style>
 
 <h1 class="sr-only">Oh Hojin</h1>
-<p class="sr-only">Tap anywhere to begin: the name rises and pauses at the top. Tap again to send it down to the bottom, where a power button appears at center. Press it to view the project list, About and Contact. Tap a project to slide in its case-study panel from the left; tap the black strip on the right to slide it away again. Tap the background at any point on the project list to reset back to the start.</p>
+<p class="sr-only">The name drifts on the opening screen, and four sliders at the bottom let you change how far and how fast it moves. Tap anywhere else to begin: the words gather back into line and sink to the bottom, where a power button appears at center. Press it to view the project list, About and Contact. Tap a project to slide in its case-study panel from the left; tap the black strip on the right to slide it away again. Tap the background at any point on the project list to reset back to the start.</p>
 
 <canvas id="c" aria-hidden="true"></canvas>
 <button class="hit" id="hit" type="button" aria-label="Oh Hojin — tap to begin"></button>
+<div class="drift-hud" id="driftHud">
+  <div class="drift-hud-hint">Play with the name &middot; tap anywhere to enter</div>
+  <div class="drift-hud-rows">
+    <label><span>SPREAD</span><input id="sSpread" type="range" min="0" max="120" value="46" aria-label="Spread"></label>
+    <label><span>DRIFT</span><input id="sDrift" type="range" min="0" max="100" value="42" aria-label="Vertical drift"></label>
+    <label><span>PACE</span><input id="sPace" type="range" min="20" max="200" value="100" aria-label="Pace"></label>
+    <label><span>RIPPLE</span><input id="sRipple" type="range" min="0" max="150" value="100" aria-label="Ripple"></label>
+  </div>
+</div>
 <button class="power" id="power" type="button" aria-label="View projects">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 2v8"/>
@@ -252,7 +326,7 @@
       <li data-idx="2"><span class="idx">03</span>TFT Set 15 — Pop-up Store<span class="proj-year">2025</span></li>
       <li data-idx="3"><span class="idx">04</span>LIMIT ZERO BREAKERS — TGS 2025, AGF 2025<span class="proj-year">2025</span></li>
       <li data-idx="4"><span class="idx">05</span>Killers&rsquo; Shopping Mall Season 2 — Pop-up Store<span class="proj-year">2026</span></li>
-      <li data-idx="5"><span class="idx">06</span>Other Works</li>
+      <li data-idx="5"><span class="idx">06</span>Spatial Films &mdash; Selected Works</li>
     </ol>
     <div class="menu-nav">
       <button type="button" class="menu-nav-link" id="aboutLink">About</button>
@@ -364,6 +438,7 @@
 </div>
       </div>
     </div>
+    <p class="panel-legal" id="aboutLegal"></p>
   </div>
 </div>
 
@@ -376,6 +451,7 @@
       <div><a href="https://instagram.com/ooooohhojin" target="_blank" rel="noopener">@ooooohhojin</a></div>
       <div><a href="https://www.linkedin.com/in/hojin-oh-978712383/" target="_blank" rel="noopener">LinkedIn</a></div>
     </div>
+    <p class="panel-legal" id="contactLegal"></p>
   </div>
 </div>
 
@@ -404,6 +480,8 @@
   var lightboxEl = document.getElementById('lightbox');
   var lightboxImg = document.getElementById('lightboxImg');
   var TEXT = "OH HO JIN";
+  var WORDS = TEXT.split(' ');
+  var driftHud = document.getElementById('driftHud');
 
   // the "ink" theme color — wordmark glow, trail, power button, project
   // list/menu text, and the About/Contact/detail panel background all
@@ -446,15 +524,52 @@
   var DETAIL_EDGE_CLEARANCE_PX = 44;  // clears the wordmark past its right edge, see measureLayout()
 
   var layout = null;
-  var levelCanvases = [];
-  var levelRows = [];
+  var wordArt = [];   // per word: { levels:[canvas], rows:[[row]], w, h }
 
-  // one flow, now click-driven at each pause rather than timer-driven:
-  // home -(tap)-> rising -> topSettle -> topPause -(tap)-> falling -> bottom
+  // --- the opening screen's free-drift, set by the visitor's own sliders.
+  // Each word rides three sine waves whose periods don't divide into each
+  // other, so the three never line back up and the movement never reads as
+  // a loop — irregular the way the reference poster is.
+  var SPREAD_PX = 46;     // how far the outer words push apart
+  var DRIFT_PX = 42;      // how far any word wanders vertically
+  var PACE = 1;           // overall speed multiplier
+  var RIPPLE_GAIN = 1;    // how strongly the drift stirs the ink
+  var WAVE = [
+    { sx:[0.00062, 0.00131, 0.00037], sy:[0.00094, 0.00049, 0.00173], ph:0.0 },
+    { sx:[0.00045, 0.00107, 0.00076], sy:[0.00068, 0.00149, 0.00031], ph:2.1 },
+    { sx:[0.00081, 0.00053, 0.00121], sy:[0.00127, 0.00073, 0.00098], ph:4.3 }
+  ];
+  var driftClock = 0;
+  var driftOff = [];      // live per-word {x,y}
+  var gatherFrom = [];    // snapshot taken the moment the visitor taps
+  for (var _w = 0; _w < WORDS.length; _w++){
+    driftOff.push({ x:0, y:0 });
+    gatherFrom.push({ x:0, y:0 });
+  }
+  var gatherK = 1;        // 1 = freely drifting (home), 0 = gathered into the line
+
+  function driftAt(i, clock){
+    var c = WAVE[i % WAVE.length], p = c.ph;
+    var dir = i === 0 ? -1 : (i === WORDS.length - 1 ? 1 : 0.35);
+    var x =
+      0.62 * Math.sin(clock * c.sx[0] + p) +
+      0.26 * Math.sin(clock * c.sx[1] + p * 1.7) +
+      0.18 * Math.sin(clock * c.sx[2] - p * 0.6);
+    var y =
+      0.55 * Math.sin(clock * c.sy[0] + p * 1.3) +
+      0.3  * Math.sin(clock * c.sy[1] - p) +
+      0.2  * Math.sin(clock * c.sy[2] + p * 2.2);
+    // the middle word leans on the shared spread far less, so the line
+    // stretches from its ends rather than sliding around as a block
+    return { x: x * SPREAD_PX * (0.45 + 0.75 * Math.abs(dir)) + dir * SPREAD_PX * 0.55 * Math.sin(clock * 0.00026 + p),
+             y: y * DRIFT_PX };
+  }
+
+  // home is now a live screen rather than a still: the three words drift on
+  // their own and the visitor can push that drift around with the sliders.
+  // home -(tap)-> gathering (words pull back into line as it sinks) -> bottom
   // -> (power button) -> projects -(tap background)-> resetting -> home
   // tapping the background also resets straight from "bottom" (before the button is pressed)
-  // topPause looks exactly like "home" (no trail at all) — the trail only
-  // ever appears while the word is actually in motion.
   var seq = 'home';
   var curY = 0, curTrail = 0;
   var tween = { fromY:0, toY:0, fromTrail:0, toTrail:0, startT:0, dur:0 };
@@ -476,7 +591,7 @@
   }
 
   // the drip trail's undulation runs on its own clock so it can be frozen
-  // (topPause) independently of real time, then resume seamlessly.
+  // independently of real time if it ever needs to be, then resume seamlessly.
   var rippleClock = 0, lastFrameT = null;
 
   function easeInOutSine(t){ return -(Math.cos(Math.PI * t) - 1) / 2; }
@@ -489,13 +604,23 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     var fontSize = Math.min(w * 0.11, 130);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.font = FONT_WEIGHT + ' ' + fontSize + 'px ' + FONT_STACK;
     var mw = ctx.measureText(TEXT).width;
-    while (mw > w * 0.86 && fontSize > 10){
+    // leave room for the words to push apart without running off screen
+    while (mw + SPREAD_PX * 2 > w * 0.86 && fontSize > 10){
       fontSize -= 2;
       ctx.font = FONT_WEIGHT + ' ' + fontSize + 'px ' + FONT_STACK;
       mw = ctx.measureText(TEXT).width;
+    }
+
+    // each word's own width, and where it rests inside the assembled line
+    var space = ctx.measureText(' ').width;
+    var widths = [], restX = [], run = 0;
+    for (var i = 0; i < WORDS.length; i++){
+      var ww = ctx.measureText(WORDS[i]).width;
+      widths.push(ww); restX.push(run);
+      run += ww + space;
     }
 
     var boxW = mw, boxH = fontSize * 1.24;
@@ -506,6 +631,7 @@
     layout = {
       w:w, h:h, fontSize:fontSize,
       boxW:boxW, boxH:boxH,
+      widths:widths, restX:restX, space:space,
       boxLeft: w / 2 - boxW / 2, boxTop:homeTop,
       margin:margin,
       topDelta: edgeGap - homeTop,
@@ -522,48 +648,52 @@
     layout.detailWidthPct = pct;
   }
 
-  // render the word once per build into a few increasingly-blurred, glowing
-  // bitmaps, then slice each into thin rows for the undulating drip trail.
+  // each word is baked separately into a few increasingly-blurred, glowing
+  // bitmaps (then sliced into thin rows for the undulating drip trail), so the
+  // three can drift independently without anything being re-rendered per frame.
   function renderWord(){
     var m = layout.margin;
-    var cw = Math.max(1, Math.ceil((layout.boxW + m * 2) * dpr));
-    var ch = Math.max(1, Math.ceil((layout.boxH + m * 2) * dpr));
-
     var baseBlur = Math.max(2, Math.min(5, layout.fontSize * 0.018));
     var blurRadii = [baseBlur, baseBlur * 3, baseBlur * 6, baseBlur * 10];
     var glowBase = Math.max(10, layout.fontSize * 0.14);
-
-    levelCanvases = [];
-    levelRows = [];
-
     var rowH = (layout.boxH + m * 2) / ROWS_COUNT;
 
-    for (var lv = 0; lv < NUM_LEVELS; lv++){
-      var lc = document.createElement('canvas');
-      lc.width = cw; lc.height = ch;
-      var lctx = lc.getContext('2d');
-      lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      lctx.fillStyle = INK;
-      lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
-      lctx.font = FONT_WEIGHT + ' ' + layout.fontSize + 'px ' + FONT_STACK;
-      lctx.shadowColor = INK;
-      lctx.shadowBlur = glowBase + blurRadii[lv] * 0.6;
-      try { lctx.filter = 'blur(' + blurRadii[lv] + 'px)'; } catch (e){}
-      lctx.fillText(TEXT, layout.boxW / 2 + m, layout.boxH / 2 + m);
-      try { lctx.filter = 'none'; } catch (e){}
-      levelCanvases.push(lc);
+    wordArt = [];
 
-      var rows = [];
-      for (var r = 0; r < ROWS_COUNT; r++){
-        var ry = r * rowH;
-        var sy = Math.round(ry * dpr);
-        var sh = Math.max(1, Math.round(rowH * dpr));
-        var rc = document.createElement('canvas');
-        rc.width = cw; rc.height = sh;
-        rc.getContext('2d').drawImage(lc, 0, sy, cw, sh, 0, 0, cw, sh);
-        rows.push({ top:ry, h:rowH, canvas:rc });
+    for (var i = 0; i < WORDS.length; i++){
+      var bw = layout.widths[i];
+      var cw = Math.max(1, Math.ceil((bw + m * 2) * dpr));
+      var ch = Math.max(1, Math.ceil((layout.boxH + m * 2) * dpr));
+
+      var levels = [], rowSets = [];
+      for (var lv = 0; lv < NUM_LEVELS; lv++){
+        var lc = document.createElement('canvas');
+        lc.width = cw; lc.height = ch;
+        var lctx = lc.getContext('2d');
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        lctx.fillStyle = INK;
+        lctx.textAlign = 'left'; lctx.textBaseline = 'middle';
+        lctx.font = FONT_WEIGHT + ' ' + layout.fontSize + 'px ' + FONT_STACK;
+        lctx.shadowColor = INK;
+        lctx.shadowBlur = glowBase + blurRadii[lv] * 0.6;
+        try { lctx.filter = 'blur(' + blurRadii[lv] + 'px)'; } catch (e){}
+        lctx.fillText(WORDS[i], m, layout.boxH / 2 + m);
+        try { lctx.filter = 'none'; } catch (e){}
+        levels.push(lc);
+
+        var rows = [];
+        for (var r = 0; r < ROWS_COUNT; r++){
+          var ry = r * rowH;
+          var sy = Math.round(ry * dpr);
+          var sh = Math.max(1, Math.round(rowH * dpr));
+          var rc = document.createElement('canvas');
+          rc.width = cw; rc.height = sh;
+          rc.getContext('2d').drawImage(lc, 0, sy, cw, sh, 0, 0, cw, sh);
+          rows.push({ top:ry, h:rowH, canvas:rc });
+        }
+        rowSets.push(rows);
       }
-      levelRows.push(rows);
+      wordArt.push({ levels:levels, rows:rowSets, w:bw + m * 2, h:layout.boxH + m * 2 });
     }
   }
 
@@ -579,46 +709,28 @@
     tween.dur = dur;
   }
 
-  function beginRise(){
+  // one tap: the words stop wandering, ease back into line, and the whole
+  // name sinks to the bottom in a single move — the ink trailing above it.
+  function beginGather(){
     if (seq !== 'home' || !layout) return;
-    seq = 'rising';
-    setSide(1, SIDE_MS); // drips below the word as it climbs
-    if (reduced){
-      curY = layout.topDelta; curTrail = 1;
-      arriveAtTop();
-      return;
+    seq = 'gathering';
+    driftHud.classList.remove('show');
+    for (var i = 0; i < driftOff.length; i++){
+      gatherFrom[i].x = driftOff[i].x;
+      gatherFrom[i].y = driftOff[i].y;
     }
-    startTween(layout.topDelta, 1, MOVE_MS);
-  }
-
-  function arriveAtTop(){
-    // the trail quickly settles back to nothing, so the word sits at the
-    // top looking just like it did at "home" — then waits for the next tap.
-    if (reduced){
-      curTrail = 0;
-      seq = 'topPause';
-      return;
-    }
-    seq = 'topSettle';
-    startTween(layout.topDelta, 0, SETTLE_MS);
-  }
-
-  function beginFall(){
-    seq = 'falling';
     setSide(-1, SIDE_MS); // drips above the word as it descends
     if (reduced){
-      curY = layout.bottomDelta; curTrail = 0;
+      curY = layout.bottomDelta; curTrail = 0; gatherK = 0;
       arriveAtBottom();
       return;
     }
-    // trail stays at full strength through the fall — it keeps rippling
-    // at the bottom and through the power button / projects screens,
-    // and only fades away again once resetToStart() brings it home.
     startTween(layout.bottomDelta, 1, MOVE_MS);
   }
 
   function arriveAtBottom(){
     seq = 'bottom';
+    gatherK = 0;
     bottomArrivedAt = now();
   }
 
@@ -647,20 +759,34 @@
     seq = 'resetting';
     setSide(1, SIDE_MS); // it's heading back up, so the drip trails below it again (a no-op if already there)
     if (reduced){
-      curY = 0; curTrail = 0;
+      curY = 0; curTrail = 0; gatherK = 1;
       seq = 'home';
+      driftHud.classList.add('show');
       return;
     }
     // slow, rippling return to center — trail eases from full strength
-    // down to nothing as the word settles back into place.
+    // down to nothing, and the words spread back out into their drift.
     startTween(0, 0, RESET_MS);
   }
+
+  // --- rights notice, written once and reused by every case study as well
+  // as the About and Contact panels, so the three can never drift apart.
+  var RIGHTS_NOTICE =
+    '&copy; 2026 Oh Hojin. All rights reserved. ' +
+    'Projects shown here were produced for the clients named; their brands, characters, and marks ' +
+    'remain the property of their respective owners. Images and films on this site are published for ' +
+    'portfolio review only &mdash; reproduction, redistribution, or use as training data for ' +
+    'machine-learning systems is not permitted without written consent.';
+  var aboutLegalEl = document.getElementById('aboutLegal');
+  var contactLegalEl = document.getElementById('contactLegal');
+  if (aboutLegalEl) aboutLegalEl.innerHTML = RIGHTS_NOTICE;
+  if (contactLegalEl) contactLegalEl.innerHTML = RIGHTS_NOTICE;
 
   // --- project detail case-study content, keyed by each <li>'s data-idx.
   // a project with no entry here (or none yet) falls back to the plain
   // "coming soon" placeholder — so projects can be written up one at a time
   // without anything breaking for the rest.
-  var PROJECTS = {"0": {"meta": [{"label": "Year", "value": "2024"}, {"label": "Location", "value": "Mokdong → Jamsil → Gangnam"}, {"label": "Role", "value": "Drawings, rendering, fixtures, supervision"}, {"label": "Contribution", "value": "30%"}], "overview": "Nespresso ran the Vertuo Double Espresso Bar as a walk-up tasting counter inside three department stores in April 2024, introducing shoppers to the Vertuo line's centrifusion brewing and its Double Espresso capsule format directly along each store's main circulation path. Rather than a single flagship build, the concept was designed once and repeated three times — Shinsegae Mokdong, Lotte Jamsil, and Shinsegae Gangnam — with the same fixture kit reassembled to fit each store's own column grid, traffic pattern, and footprint within a shared budget.", "sections": [{"rows": [[{"src": "images/p0/01.png", "tag": "Mokdong Plan"}], [{"src": "images/p0/02.png", "tag": "Jamsil Plan", "ar": 0.7973}, {"src": "images/p0/03.png", "tag": "Gangnam Plan", "ar": 0.6013}]], "caption": "Because the bar had to reappear in three different department-store footprints, the fixtures were designed as a modular kit rather than a one-off build — these plans work out how the same bar, shelving, and back-counter modules reassemble to fit each store's own layout."}, {"rows": [[{"src": "images/p0/04.png"}], [{"src": "images/p0/05.png"}]], "caption": "Each bar sits directly on a main walkway rather than tucked into a corner, so shoppers come across it the way they might stumble on a bar while out walking — the lighting and material palette were kept warm and unobtrusive on purpose. Oil-stained timber and wood-grain veneer carry a vintage-bar read through the counter, shelving, and signage frame."}, {"rows": [[{"src": "images/p0/06.png", "tag": "Jamsil → Mokdong → Gangnam"}]], "caption": "The same three-part kit — bar counter, back-bar shelving, and a straight service counter — was re-assembled for each store after mapping out that location's main walkway and its highest-traffic point, so it could be taken apart and rebuilt for all three pop-ups within a single, limited budget."}, {"rows": [[{"src": "images/p0/07.jpg"}], [{"src": "images/p0/08.jpg"}], [{"src": "images/p0/09.jpg"}]], "caption": "At each store, the core fixture was positioned at a structural column so the Vertuo machines and other electronics could run and be serviced without competing for the same space — keeping day-to-day operation trouble-free for the length of each pop-up."}]}, "1": {"meta": [{"label": "Year", "value": "2024"}, {"label": "Location", "value": "Shinsegae Gangnam → Seongsu"}, {"label": "Role", "value": "Concept, design, vendor management, supervision"}, {"label": "Contribution", "value": "80%"}], "overview": "Riot Games marked the November 2024 premiere of Arcane Season 2 with two connected activations in Seoul: a ten-day pop-up at Shinsegae Department Store's Gangnam branch, staged on the Central City open stage inside the Express Bus Terminal complex, followed a week later by an expanded, three-floor Fan Fest at S.Factory in Seongsu. Rather than a single build, the concept was designed to travel — the department-store activation introduced Piltover as a physical structure at the center of a real transit hub, and the larger, warehouse-scale Fan Fest then rebuilt that world for League of Legends, Teamfight Tactics, and Wild Rift players to explore across Piltover, Zaun, and the gate between them.", "sections": [{"rows": [[{"src": "images/p1/01.png", "tag": "Piltover Cathedral"}]], "caption": "Once the site was confirmed as the open stage at the center of Shinsegae Gangnam — itself built inside the Express Bus Terminal's Central City complex — the brief became how to carry the Arcane universe into that specific site as directly as possible. Piltover also reads as a transit and logistics city within the show, which made it a natural fit for a terminal building, so the concept was built around a simple marketing story: a towering Piltover terminal had appeared, fully formed, in the middle of the department store."}, {"rows": [[{"src": "images/p1/02.png", "tag": "Front View"}], [{"src": "images/p1/03.png", "tag": "ISO View"}]], "caption": "Seen head-on, the booth was staged to read as a single image — deliberately recalling the closing shot of Season 1. Visitor flow starts at the central rocket photo zone, runs through event stations set between the columns, and passes a game zone tucked behind the central clock-tower structure; crossing a large bridge graphic printed on the floor then leads into the Riot Store, designed as a recreation of Jinx's hideout.", "imgSpacing": 28}, {"rows": [[{"src": "images/p1/04.jpg"}, {"src": "images/p1/05.jpg"}], [{"src": "images/p1/06.jpg"}, {"src": "images/p1/07.jpg"}], [{"src": "images/p1/08.jpg"}, {"src": "images/p1/09.jpg"}]], "caption": "Tied into out-of-home advertising around the Shinsegae terminal outside, the finished space was built to read as if a location from the game had physically appeared inside the building. Game-accurate details were worked into the space throughout, giving visitors things to notice and enjoy as they explored."}, {"rows": [[{"src": "images/p1/10.jpg"}, {"src": "images/p1/11.jpg"}]], "caption": "Fan Fest had a different brief from the department-store pop-up: beyond introducing the Arcane universe to a broad audience, the goal was to let players who already live inside the League of Legends universe gather and enjoy the event as a festival happening inside that world."}, {"rows": [[{"src": "images/p1/12.jpg"}], [{"src": "images/p1/13.jpg"}]], "caption": "Working inside one large warehouse venue meant finding a way to build a world players already knew within a fixed budget. Fixtures from the Shinsegae pop-up were reused and rebuilt at a smaller scale for Piltover, while Zaun was carried mostly through lighting over a handful of new fixtures — leaning on the raw character of the warehouse shell to reach a high-impact result on a modest budget."}, {"rows": [[{"src": "images/p1/14.jpg"}], [{"src": "images/p1/15.jpg"}]], "caption": "That thinking shaped the whole building: the ground floor became Zaun, the floor above became Piltover, and the stairwell between them was designed as a connecting gate — so visitors moved between the two districts the way players do in the games, living inside the festival rather than just watching it."}]}, "2": {"meta": [{"label": "Year", "value": "2025"}, {"label": "Location", "value": "Seongsu, Seoul"}, {"label": "Role", "value": "Space & stage concept, creative direction, 2D design, vendor production, on-site installation"}, {"label": "Contribution", "value": "90%"}], "overview": "In July 2025, Riot Games unveiled Teamfight Tactics Set 15, “K.O. Coliseum,” and marked the launch with a ten-day pop-up that took over all four floors of The Garbe in Seongsu — over 300 pyeong of space, among the largest activations the game has staged in Seoul. The brief was to carry Set 15's visual identity, saturated primary color and a knowingly goofy sense of humor, through an entire building: a facade reshaped into a coliseum, a portal gate at its center, and floor after floor of strategy-themed rooms built around the game's own trait system, culminating in a live Fight Arena and a weekend stage program.", "sections": [{"rows": [[{"src": "images/p2/01.png", "ar": 1.8307}, {"src": "images/p2/02.jpg", "ar": 1.7787}]], "caption": "Set 15 leans hard into a specific tone — intense primary colors and a deliberately goofy, slightly absurd sense of humor, Little Legends squaring off inside a boxing-ring coliseum. Turning that tone into a physical space started from the subtitle itself: K.O. Coliseum became the literal design brief, its shape, color, and edge of comic exaggeration carried through the building rather than applied afterward as a logo."}, {"rows": [[{"src": "images/p2/03.png", "tag": "Front"}], [{"src": "images/p2/04.png", "tag": "ISO"}]], "imgSpacing": 28, "caption": "The four-story building's facade was reworked to read as a coliseum in its own right, its structure segmented to match, with a large portal gate cut into the center — the anchor for a hands-on exhibit where visitors would collect pieces and battle inside the space, staying true to the project's earliest pitch. Behind that gate, the interior was organized floor by floor against the game's own world-campaign guide, with 2D graphic panels marking out a separate booth for each strategic archetype."}, {"rows": [[{"src": "images/p2/05.jpg"}], [{"src": "images/p2/06.jpg"}, {"src": "images/p2/07.jpg"}]], "caption": "Built out across all four floors of The Garbe — more than 300 pyeong in total — the finished building carried the coliseum concept onto the street itself: primary-color panelling, an oversized mascot figure guarding the entrance, and Riot Store signage worked directly into the facade so the space read as a destination before visitors ever stepped inside."}, {"rows": [[{"src": "images/p2/08.jpg"}, {"src": "images/p2/09.jpg"}], [{"src": "images/p2/12.jpg"}, {"src": "images/p2/14.jpg"}]], "caption": "As a strategy game, the first floor gave each way of playing its own room: a power-lifting gym for patient, high-value decks, a fast-paced arena built around tempo, and rooms styled around bolder, wide-reaching compositions. Each space was keyed to the 2D visual guide Riot's team had already set for Set 15, so a player could recognize their own approach the moment they stepped in and find their composition before heading further into the building."}, {"rows": [[{"src": "images/p2/10.jpg"}, {"src": "images/p2/13.jpg"}], [{"src": "images/p2/15.jpg"}], [{"src": "images/p2/16.jpg"}]], "caption": "The building's flow was designed to double as a lesson in the game itself, arriving on the second floor for the final duel — a fittingly dramatic run of rooms, from a molten arena to a Reward Zone built around a pair of thrones. That floor also hosted the store's stage program: a weekend Double Up match pairing pre-registered visitors with invited streamers in a cooperative, ranking-based format built around the coliseum concept. Online reach from the match itself was modest, but on-site participation and satisfaction ran high."}, {"rows": [[{"src": "images/p2/11.jpg"}], [{"src": "images/p2/18.jpg", "ar": 1.3333}, {"src": "images/p2/17.jpg", "ar": 0.75}]], "caption": "On the third floor, that same sense of chance turned into a lucky-draw moment — a giant chef mascot presiding over a lottery pot, with the surrounding walls marking out the different item categories a player might pull, before the flow carried them back down for the final duel on the floor below."}]}, "3": {"meta": [{"label": "Year", "value": "2025"}, {"label": "Location", "value": "Tokyo, Japan → Goyang, Korea"}, {"label": "Role", "value": "Concept planning, spatial & 2D design, CBT pre-registration creative, vendor production, on-site installation"}, {"label": "Contribution", "value": "70%"}], "overview": "In September 2025, NCSOFT brought VIC Game Studios’ anime action RPG LIMIT ZERO BREAKERS to Tokyo Game Show for its first public showing, shown together with Japan collaborator KADOKAWA, then followed three months later with a dedicated booth at AGF (Anime X Game Festival) in Korea — the game’s domestic debut. Rather than two unrelated builds, the two booths were planned as a continuous campaign: a bright, sky-themed dock at TGS built around a booth-length LED ceiling, then an anime-festival-styled ‘Erika House’ at AGF that carried the same sky mood into Acaia, the game’s starting village.", "sections": [{"rows": [[{"src": "images/p3/01.png", "ar": 1.1743}, {"src": "images/p3/02.jpg", "ar": 1.7693}]], "caption": "LIMIT ZERO BREAKERS is VIC Game Studios’ anime-style action RPG, published globally by NCSOFT. Across two very different show floors on opposite sides of the same launch push, the booth had to compress a whole world — Acaia and the breakers who leave it — into a single, unmissable presence."}, {"rows": [[{"src": "images/p3/03.jpg"}], [{"src": "images/p3/04.jpg", "ar": 0.75}, {"src": "images/p3/05.jpg", "ar": 1.3333}]], "caption": "The Tokyo Game Show booth sat on a heavy-traffic aisle in a hall of more than 100 exhibitors, and covering the floor with every game element, as first planned, risked disappearing into the crowd. Working from the image of an airship drifting through open sky, we ran a booth-length LED screen overhead as a giant floating dock — against the dim, subdued booths around it, a patch of bright open sky became the thing people noticed first. Underneath, a dock graphic and a large roulette wheel gave that pull somewhere to land: visitors drawn in by the screen could collect free goods and spin the wheel, turning a glance upward into real interest in the game itself."}, {"rows": [[{"src": "images/p3/06.jpg", "tag": "Elevation"}], [{"src": "images/p3/07.jpg", "tag": "ISO"}], [{"src": "images/p3/08.png", "tag": "Floor Plan"}]], "imgSpacing": 28, "caption": "For AGF in December, the booth was rebuilt from the ground up into a two-story village front — shown here in elevation, isometric view, and plan."}, {"rows": [[{"src": "images/p3/09.jpg"}], [{"src": "images/p3/10.jpg"}, {"src": "images/p3/11.jpg"}], [{"src": "images/p3/12.jpg"}]], "caption": "As the very next promotional stop after Tokyo, the AGF booth carried that sky mood into the language of an anime festival. The early concept was Erika House, home to the game’s lead heroine — an old-fashioned house built around the sky blue of the Tokyo booth and Erika’s signature pink, with her cute, still largely unrevealed design placed front and center to pull people toward pre-registration. The house shape held, but since this was LIMIT ZERO BREAKERS’ Korean debut, we pushed the design further into the game’s own world, reworking the space around Acaia, its starting village — keeping Acaia’s color and mood while adapting form and detail, since the game is still in development. Roof shapes, color and gradient, and the lighting’s color temperature were all set to read as one consistent village. Built across a 12-booth footprint, the structure was cut into ten faces to fit in as many interactive stops as possible: a large Erika out front drew people in, stops scattered through the space eased them into Acaia, and the path closed with guidance to register for the CBT — carrying visitors from curiosity into the world, and from the world into wanting to play."}, {"rows": [[{"src": "images/p3/13.jpg"}], [{"src": "images/p3/14.jpg"}], [{"src": "images/p3/15.jpg"}]], "caption": "Standing alongside the show’s larger booths, the overhead LED was angled toward the corridor and kept looping gameplay footage and sky visuals, so the game stayed in view of passersby throughout the show. Directly below it, a cosplay zone and a large Erika prize wheel picked up where the screen left off, carrying that captured attention straight into the space."}]}, "4": {"meta": [{"label": "Year", "value": "2026"}, {"label": "Location", "value": "Gangnam, Seoul"}, {"label": "Role", "value": "Concept planning, premiere-to-streaming promotional creative, spatial & 2D design, vendor production, on-site installation"}, {"label": "Contribution", "value": "40%"}], "overview": "Disney+’s Killers’ Shopping Mall returned for its second season on July 22, 2026, and the pop-up marking its premiere took over a full building at Gangnam-daero 420 in Seoul from July 10 to August 8 — Murthehelp, the show’s underground weapons shop, reopened as a walk-through experience for visitors 19 and older. Rather than a stage built only for the show’s existing fans, the concept turned the whole building — and the out-of-home ad space wrapped around it — into a piece of the story, staging Gangnam-daero itself as the block where the show’s killers do their shopping.", "sections": [{"rows": [[{"src": "images/p4/01.mp4", "poster": "images/p4/01-poster.jpg", "video": true, "ar": 1.7778, "srcWebm": "images/p4/01.webm"}], [{"src": "images/p4/02.jpg"}]], "caption": "Season 2 picks up where the show left off — Murthehelp, the underground weapons broker that closed at the end of Season 1, reopens in Gangnam. The pitch was to turn that reopening into a citywide event: rather than aim only at the show’s existing fandom, wrap the whole building in the story and turn everyone walking down Gangnam-daero that day into a potential killer walking back in — pairing a giant LED facade with the out-of-home ad slots already lining the street, so the block itself became one long killers’ alley. The idea was approved largely as pitched: a full building on Gangnam-daero was taken over for the run, its exterior built as one continuous shipping-container graphic — 40 meters wide, 30 meters tall — with a section torn open by gunfire and lit from within by LED, so the mall's interior appeared to spill out through the wound, and an oversized logo made sure the show’s identity was visible from anywhere on the street."}, {"rows": [[{"src": "images/p4/06.jpg"}], [{"src": "images/p4/04.jpg"}], [{"src": "images/p4/05.jpg"}]], "caption": "Inside, the space carried straight on from the street, staged in stages so visitors felt like they were entering somewhere secret. On the first floor, they shopped for weapons — and the one they picked decided which of the show’s killer organizations they were assigned to."}, {"rows": [[{"src": "images/p4/03.jpg"}, {"src": "images/p4/07.jpg"}], [{"src": "images/p4/08.jpg"}, {"src": "images/p4/09.jpg"}]], "caption": "From there, visitors carried that assignment upstairs to fight it out on the second floor. Staged this way, the space became a way to introduce each organization’s character and behavior from the show, and to walk newcomers through the Season 1 story before Season 2 picked it up."}]}};
+  var PROJECTS = {"0": {"meta": [{"label": "Year", "value": "2024"}, {"label": "Location", "value": "Mokdong → Jamsil → Gangnam"}, {"label": "Role", "value": "Drawings, rendering, fixtures, supervision"}, {"label": "Contribution", "value": "30%"}], "overview": "Nespresso ran the Vertuo Double Espresso Bar as a walk-up tasting counter inside three department stores in April 2024, introducing shoppers to the Vertuo line's centrifusion brewing and its Double Espresso capsule format directly along each store's main circulation path. Rather than a single flagship build, the concept was designed once and repeated three times — Shinsegae Mokdong, Lotte Jamsil, and Shinsegae Gangnam — with the same fixture kit reassembled to fit each store's own column grid, traffic pattern, and footprint within a shared budget.", "sections": [{"rows": [[{"src": "images/p0/01.png", "tag": "Mokdong Plan"}], [{"src": "images/p0/02.png", "tag": "Jamsil Plan", "ar": 0.7973}, {"src": "images/p0/03.png", "tag": "Gangnam Plan", "ar": 0.6013}]], "caption": "Because the bar had to reappear in three different department-store footprints, the fixtures were designed as a modular kit rather than a one-off build — these plans work out how the same bar, shelving, and back-counter modules reassemble to fit each store's own layout."}, {"rows": [[{"src": "images/p0/04.png"}], [{"src": "images/p0/05.png"}]], "caption": "Each bar sits directly on a main walkway rather than tucked into a corner, so shoppers come across it the way they might stumble on a bar while out walking — the lighting and material palette were kept warm and unobtrusive on purpose. Oil-stained timber and wood-grain veneer carry a vintage-bar read through the counter, shelving, and signage frame."}, {"rows": [[{"src": "images/p0/06.png", "tag": "Jamsil → Mokdong → Gangnam"}]], "caption": "The same three-part kit — bar counter, back-bar shelving, and a straight service counter — was re-assembled for each store after mapping out that location's main walkway and its highest-traffic point, so it could be taken apart and rebuilt for all three pop-ups within a single, limited budget."}, {"rows": [[{"src": "images/p0/07.jpg"}], [{"src": "images/p0/08.jpg"}], [{"src": "images/p0/09.jpg"}]], "caption": "At each store, the core fixture was positioned at a structural column so the Vertuo machines and other electronics could run and be serviced without competing for the same space — keeping day-to-day operation trouble-free for the length of each pop-up."}]}, "1": {"meta": [{"label": "Year", "value": "2024"}, {"label": "Location", "value": "Shinsegae Gangnam → Seongsu"}, {"label": "Role", "value": "Concept, design, vendor management, supervision"}, {"label": "Contribution", "value": "80%"}], "overview": "Riot Games marked the November 2024 premiere of Arcane Season 2 with two connected activations in Seoul: a ten-day pop-up at Shinsegae Department Store's Gangnam branch, staged on the Central City open stage inside the Express Bus Terminal complex, followed a week later by an expanded, three-floor Fan Fest at S.Factory in Seongsu. Rather than a single build, the concept was designed to travel — the department-store activation introduced Piltover as a physical structure at the center of a real transit hub, and the larger, warehouse-scale Fan Fest then rebuilt that world for League of Legends, Teamfight Tactics, and Wild Rift players to explore across Piltover, Zaun, and the gate between them.", "sections": [{"rows": [[{"src": "images/p1/01.png", "tag": "Piltover Cathedral"}]], "caption": "Once the site was confirmed as the open stage at the center of Shinsegae Gangnam — itself built inside the Express Bus Terminal's Central City complex — the brief became how to carry the Arcane universe into that specific site as directly as possible. Piltover also reads as a transit and logistics city within the show, which made it a natural fit for a terminal building, so the concept was built around a simple marketing story: a towering Piltover terminal had appeared, fully formed, in the middle of the department store."}, {"rows": [[{"src": "images/p1/02.png", "tag": "Front View"}], [{"src": "images/p1/03.png", "tag": "ISO View"}]], "caption": "Seen head-on, the booth was staged to read as a single image — deliberately recalling the closing shot of Season 1. Visitor flow starts at the central rocket photo zone, runs through event stations set between the columns, and passes a game zone tucked behind the central clock-tower structure; crossing a large bridge graphic printed on the floor then leads into the Riot Store, designed as a recreation of Jinx's hideout.", "imgSpacing": 28}, {"rows": [[{"src": "images/p1/04.jpg"}, {"src": "images/p1/05.jpg"}], [{"src": "images/p1/06.jpg"}, {"src": "images/p1/08.jpg"}], [{"src": "images/p1/09.jpg"}], [{"src": "images/p1/17.jpg"}]], "caption": "Tied into out-of-home advertising around the Shinsegae terminal outside, the finished space was built to read as if a location from the game had physically appeared inside the building. Game-accurate details were worked into the space throughout, giving visitors things to notice and enjoy as they explored."}, {"rows": [[{"src": "images/p1/07.jpg"}, {"src": "images/p1/16.jpg"}]], "caption": "Behind the clock tower, the route opened into a game zone where visitors could sit down and play Wild Rift at stations set into the counters, the same Piltover detailing carried across the stage and its screens. That setup doubled as a stage for the run's influencer match, which pulled a standing crowd into the back of the space."}, {"rows": [[{"src": "images/p1/10.jpg"}, {"src": "images/p1/11.jpg"}]], "caption": "Fan Fest had a different brief from the department-store pop-up: beyond introducing the Arcane universe to a broad audience, the goal was to let players who already live inside the League of Legends universe gather and enjoy the event as a festival happening inside that world."}, {"rows": [[{"src": "images/p1/12.jpg"}], [{"src": "images/p1/13.jpg"}]], "caption": "Working inside one large warehouse venue meant finding a way to build a world players already knew within a fixed budget. Fixtures from the Shinsegae pop-up were reused and rebuilt at a smaller scale for Piltover, while Zaun was carried mostly through lighting over a handful of new fixtures — leaning on the raw character of the warehouse shell to reach a high-impact result on a modest budget."}, {"rows": [[{"src": "images/p1/14.jpg"}], [{"src": "images/p1/15.jpg"}]], "caption": "That thinking shaped the whole building: the ground floor became Zaun, the floor above became Piltover, and the stairwell between them was designed as a connecting gate — so visitors moved between the two districts the way players do in the games, living inside the festival rather than just watching it."}]}, "2": {"meta": [{"label": "Year", "value": "2025"}, {"label": "Location", "value": "Seongsu, Seoul"}, {"label": "Role", "value": "Space & stage concept, creative direction, 2D design, vendor production, on-site installation"}, {"label": "Contribution", "value": "90%"}], "overview": "In July 2025, Riot Games unveiled Teamfight Tactics Set 15, “K.O. Coliseum,” and marked the launch with a ten-day pop-up that took over all four floors of The Garbe in Seongsu — over 300 pyeong of space, among the largest activations the game has staged in Seoul. The brief was to carry Set 15's visual identity, saturated primary color and a knowingly goofy sense of humor, through an entire building: a facade reshaped into a coliseum, a portal gate at its center, and floor after floor of strategy-themed rooms built around the game's own trait system, culminating in a live Fight Arena and a weekend stage program.", "sections": [{"rows": [[{"src": "images/p2/01.png", "ar": 1.8307}, {"src": "images/p2/02.jpg", "ar": 1.7787}]], "caption": "Set 15 leans hard into a specific tone — intense primary colors and a deliberately goofy, slightly absurd sense of humor, Little Legends squaring off inside a boxing-ring coliseum. Turning that tone into a physical space started from the subtitle itself: K.O. Coliseum became the literal design brief, its shape, color, and edge of comic exaggeration carried through the building rather than applied afterward as a logo."}, {"rows": [[{"src": "images/p2/03.png", "tag": "Front"}], [{"src": "images/p2/04.png", "tag": "ISO"}]], "imgSpacing": 28, "caption": "The four-story building's facade was reworked to read as a coliseum in its own right, its structure segmented to match, with a large portal gate cut into the center — the anchor for a hands-on exhibit where visitors would collect pieces and battle inside the space, staying true to the project's earliest pitch. Behind that gate, the interior was organized floor by floor against the game's own world-campaign guide, with 2D graphic panels marking out a separate booth for each strategic archetype."}, {"rows": [[{"src": "images/p2/05.jpg"}], [{"src": "images/p2/06.jpg"}, {"src": "images/p2/07.jpg"}]], "caption": "Built out across all four floors of The Garbe — more than 300 pyeong in total — the finished building carried the coliseum concept onto the street itself: primary-color panelling, an oversized mascot figure guarding the entrance, and Riot Store signage worked directly into the facade so the space read as a destination before visitors ever stepped inside."}, {"rows": [[{"src": "images/p2/08.jpg"}, {"src": "images/p2/09.jpg"}], [{"src": "images/p2/12.jpg"}, {"src": "images/p2/14.jpg"}]], "caption": "As a strategy game, the first floor gave each way of playing its own room: a power-lifting gym for patient, high-value decks, a fast-paced arena built around tempo, and rooms styled around bolder, wide-reaching compositions. Each space was keyed to the 2D visual guide Riot's team had already set for Set 15, so a player could recognize their own approach the moment they stepped in and find their composition before heading further into the building."}, {"rows": [[{"src": "images/p2/10.jpg"}, {"src": "images/p2/19.jpg"}], [{"src": "images/p2/13.jpg"}], [{"src": "images/p2/16.jpg"}], [{"src": "images/p2/20.jpg"}]], "caption": "The building's flow was designed to double as a lesson in the game itself, arriving on the second floor for the final duel — a fittingly dramatic run of rooms, from a molten arena to a Reward Zone built around a pair of thrones. That floor also hosted the store's stage program: a weekend Double Up match pairing pre-registered visitors with invited streamers in a cooperative, ranking-based format built around the coliseum concept. Online reach from the match itself was modest, but on-site participation and satisfaction ran high."}, {"rows": [[{"src": "images/p2/11.jpg"}], [{"src": "images/p2/18.jpg", "ar": 1.3333}, {"src": "images/p2/17.jpg", "ar": 0.75}]], "caption": "On the third floor, that same sense of chance turned into a lucky-draw moment — a giant chef mascot presiding over a lottery pot, with the surrounding walls marking out the different item categories a player might pull, before the flow carried them back down for the final duel on the floor below."}]}, "3": {"meta": [{"label": "Year", "value": "2025"}, {"label": "Location", "value": "Tokyo, Japan → Goyang, Korea"}, {"label": "Role", "value": "Concept planning, spatial & 2D design, CBT pre-registration creative, vendor production, on-site installation"}, {"label": "Contribution", "value": "70%"}], "overview": "In September 2025, NCSOFT brought VIC Game Studios’ anime action RPG LIMIT ZERO BREAKERS to Tokyo Game Show for its first public showing, shown together with Japan collaborator KADOKAWA, then followed three months later with a dedicated booth at AGF (Anime X Game Festival) in Korea — the game’s domestic debut. Rather than two unrelated builds, the two booths were planned as a continuous campaign: a bright, sky-themed dock at TGS built around a booth-length LED ceiling, then an anime-festival-styled ‘Erika House’ at AGF that carried the same sky mood into Acaia, the game’s starting village.", "sections": [{"rows": [[{"src": "images/p3/01.png", "ar": 1.1743}, {"src": "images/p3/02.jpg", "ar": 1.7693}]], "caption": "LIMIT ZERO BREAKERS is VIC Game Studios’ anime-style action RPG, published globally by NCSOFT. Across two very different show floors on opposite sides of the same launch push, the booth had to compress a whole world — Acaia and the breakers who leave it — into a single, unmissable presence."}, {"rows": [[{"src": "images/p3/05.jpg"}], [{"src": "images/p3/03.jpg"}, {"src": "images/p3/04.jpg"}]], "caption": "The Tokyo Game Show booth sat on a heavy-traffic aisle in a hall of more than 100 exhibitors, and covering the floor with every game element, as first planned, risked disappearing into the crowd. Working from the image of an airship drifting through open sky, we ran a booth-length LED screen overhead as a giant floating dock — against the dim, subdued booths around it, a patch of bright open sky became the thing people noticed first. Underneath, a dock graphic and a large roulette wheel gave that pull somewhere to land: visitors drawn in by the screen could collect free goods and spin the wheel, turning a glance upward into real interest in the game itself."}, {"rows": [[{"src": "images/p3/06.jpg", "tag": "Elevation"}], [{"src": "images/p3/07.jpg", "tag": "ISO"}], [{"src": "images/p3/08.png", "tag": "Floor Plan"}]], "imgSpacing": 28, "caption": "For AGF in December, the booth was rebuilt from the ground up into a two-story village front — shown here in elevation, isometric view, and plan."}, {"rows": [[{"src": "images/p3/09.jpg"}]], "caption": "As the very next promotional stop after Tokyo, the AGF booth carried that sky mood into the language of an anime festival. The early concept was Erika House, home to the game’s lead heroine — an old-fashioned house built around the sky blue of the Tokyo booth and Erika’s signature pink. The house shape held, but since this was LIMIT ZERO BREAKERS’ Korean debut, we pushed the design further into the game’s own world, reworking the space around Acaia, its starting village — keeping Acaia’s color and mood while adapting form and detail, since the game is still in development."}, {"rows": [[{"src": "images/p3/16.jpg"}]], "caption": "Erika’s cute, still largely unrevealed design was placed front and center to pull people toward pre-registration. Built across a 12-booth footprint, the structure was cut into ten faces to fit in as many interactive stops as possible — a large Erika out front drew people in, with the prize wheel beneath her turning that first glance into a reason to stop."}, {"rows": [[{"src": "images/p3/10.jpg"}, {"src": "images/p3/11.jpg"}]], "caption": "Roof shapes, color and gradient, and the lighting’s color temperature were all set to read as one consistent village, so the stops scattered through the space eased visitors into Acaia rather than reading as a row of separate booths."}, {"rows": [[{"src": "images/p3/12.jpg", "ar": 1.3333}, {"src": "images/p3/18.jpg", "ar": 0.75}]], "caption": "From there the path closed with guidance to register for the CBT — carrying visitors from curiosity into the world, and from the world into wanting to play."}, {"rows": [[{"src": "images/p3/13.jpg"}], [{"src": "images/p3/15.jpg"}]], "caption": "Standing alongside the show’s larger booths, the overhead LED was angled toward the corridor and kept looping gameplay footage and sky visuals, so the game stayed in view of passersby throughout the show. Directly below it, a cosplay zone and a large Erika prize wheel picked up where the screen left off, carrying that captured attention straight into the space."}]}, "4": {"meta": [{"label": "Year", "value": "2026"}, {"label": "Location", "value": "Gangnam, Seoul"}, {"label": "Role", "value": "Concept planning, premiere-to-streaming promotional creative, spatial & 2D design, vendor production, on-site installation"}, {"label": "Contribution", "value": "40%"}], "overview": "Disney+’s Killers’ Shopping Mall returned for its second season on July 22, 2026, and the pop-up marking its premiere took over a full building at Gangnam-daero 420 in Seoul from July 10 to August 8 — Murthehelp, the show’s underground weapons shop, reopened as a walk-through experience for visitors 19 and older. Rather than a stage built only for the show’s existing fans, the concept turned the whole building — and the out-of-home ad space wrapped around it — into a piece of the story, staging Gangnam-daero itself as the block where the show’s killers do their shopping.", "sections": [{"rows": [[{"src": "images/p4/01.mp4", "poster": "images/p4/01-poster.jpg", "video": true, "ar": 1.7778}], [{"src": "images/p4/02.jpg"}]], "caption": "Season 2 picks up where the show left off — Murthehelp, the underground weapons broker that closed at the end of Season 1, reopens in Gangnam. The pitch was to turn that reopening into a citywide event: rather than aim only at the show’s existing fandom, wrap the whole building in the story and turn everyone walking down Gangnam-daero that day into a potential killer walking back in — pairing a giant LED facade with the out-of-home ad slots already lining the street, so the block itself became one long killers’ alley. The idea was approved largely as pitched: a full building on Gangnam-daero was taken over for the run, its exterior built as one continuous shipping-container graphic — 40 meters wide, 30 meters tall — with a section torn open by gunfire and lit from within by LED, so the mall's interior appeared to spill out through the wound, and an oversized logo made sure the show’s identity was visible from anywhere on the street."}, {"rows": [[{"src": "images/p4/06.jpg"}], [{"src": "images/p4/04.jpg"}], [{"src": "images/p4/05.jpg"}]], "caption": "Inside, the space carried straight on from the street, staged in stages so visitors felt like they were entering somewhere secret. On the first floor, they shopped for weapons — and the one they picked decided which of the show’s killer organizations they were assigned to."}, {"rows": [[{"src": "images/p4/03.jpg"}], [{"src": "images/p4/07.jpg"}], [{"src": "images/p4/09.jpg"}]], "caption": "From there, visitors carried that assignment upstairs to fight it out on the second floor. Staged this way, the space became a way to introduce each organization’s character and behavior from the show, and to walk newcomers through the Season 1 story before Season 2 picked it up."}]}, "5": {"meta": [{"label": "Year", "value": "2024–2026"}, {"label": "Scope", "value": "Pop-up, brand activation, workplace"}, {"label": "Format", "value": "3D concept film"}], "overview": "Films made about a space rather than in it. Each was built as a 3D walkthrough before anything was fabricated — used to test circulation and sightlines, and to carry a concept through client approval.", "sections": [{"title": "VALORANT Champions 2024 — COEX, Gangnam", "rows": [[{"src": "images/p5/01.mp4", "poster": "images/p5/01-poster.jpg", "video": true, "ar": 1.7778}]], "caption": "Riot’s VALORANT world championship came to Seoul in August 2024, and the fan activation took over COEX for the run — Millennium Plaza rebuilt as Champions Square, the K-POP Plaza turned into a night market under the building’s media façade. The concept was a portal: a rift opening at COEX through which the game’s world crossed into Gangnam, splitting the site into Alpha and Omega sectors. Everything had to be approved before fabrication, so the plaza was built and shot in 3D along the route a visitor would actually walk."}, {"title": "Moana 2 — Seongsu, Seoul", "rows": [[{"src": "images/p5/02.mp4", "poster": "images/p5/02-poster.jpg", "video": true, "ar": 1.7778}]], "caption": "Disney ran a twelve-day pop-up in Seongsu for the Korean release of Moana 2, staged as a passage out to open water. The film works through that sequence room by room — a projection chamber where ocean runs across floor and walls, a breaking-wave corridor, and a sail-and-basket set built as the closing photo zone. Lighting and water were animated in the render so the client could judge the mood, not just the layout, before the build."}, {"title": "G Headquarters — Lobby & Lounge", "rows": [[{"src": "images/p5/03.mp4", "poster": "images/p5/03-poster.jpg", "video": true, "ar": 1.7778}]], "caption": "A ground-floor lobby for a corporate headquarters, designed to work as a staff lounge as much as an entrance. Everything was drawn in curves — a round carpeted island ringed by benches under a single luminous disc, a long bar counter, and a shelving column screening the rooms behind — so the floor reads as one continuous space rather than a reception with furniture pushed to its edges. The palette holds to warm off-whites throughout, leaving the slate-blue floor as the only color and the marker for where the lounge begins."}, {"title": "Killers’ Shopping Mall Season 2 — Gangnam-daero", "rows": [[{"src": "images/p5/04.mp4", "poster": "images/p5/04-poster.jpg", "video": true, "ar": 1.7778}]], "caption": "The full concept film for the Killers’ Shopping Mall Season 2 pop-up, made to sell the takeover of an entire Gangnam-daero building before any of it existed. A single pass runs the whole route — the forty-metre container facade torn open by gunfire and lit from within, then inside to the surveillance room and down into Murthehelp’s weapon shop. The shorter exterior-only cut from this film is the one that plays on the built project’s own page."}]}};
 
   function renderDetailBody(proj){
     if (!proj){
@@ -690,7 +816,6 @@
           var mediaHtml = img.video ?
             '<video poster="' + img.poster + '" controls preload="metadata" playsinline' + videoStyle + '>' +
               '<source src="' + img.src + '" type="video/mp4">' +
-              (img.srcWebm ? '<source src="' + img.srcWebm + '" type="video/webm">' : '') +
             '</video>' :
             '<img src="' + img.src + '" alt="" loading="lazy">';
           return '<div class="case-img-wrap"' + growStyle + '>' + mediaHtml + tagHtml + '</div>';
@@ -699,6 +824,7 @@
       }).join('');
       var imagesStyle = s.imgSpacing ? ' style="gap:' + s.imgSpacing + 'px;padding:' + s.imgSpacing + 'px 0"' : '';
       return '<div class="case-section">' +
+        (s.title ? '<div class="case-section-title">' + s.title + '</div>' : '') +
         '<div class="case-section-images"' + imagesStyle + '>' + rowsHtml + '</div>' +
         '<p class="case-section-caption">' + s.caption + '</p>' +
         '</div>';
@@ -706,7 +832,8 @@
     detailBody.innerHTML =
       '<div class="case-meta">' + metaHtml + '</div>' +
       '<div class="case-overview"><p>' + proj.overview + '</p></div>' +
-      '<div class="case-sections">' + sectionsHtml + '</div>';
+      '<div class="case-sections">' + sectionsHtml + '</div>' +
+      '<p class="case-legal">' + RIGHTS_NOTICE + '</p>';
   }
 
   // --- lightbox: tapping any case-study image (plan, render, or site
@@ -793,8 +920,7 @@
   }
 
   function onHitClick(){
-    if (seq === 'home') beginRise();
-    else if (seq === 'topPause') beginFall();
+    if (seq === 'home') beginGather();
     else if (seq === 'bottom') resetToStart();
   }
 
@@ -841,15 +967,13 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // the ripple's own clock only advances while it should be animating —
-    // it holds still during topPause and resumes seamlessly afterward.
-    if (lastFrameT === null) lastFrameT = nowT;
-    if (seq !== 'topPause') rippleClock += (nowT - lastFrameT);
+    var dt = lastFrameT === null ? 16 : Math.max(1, Math.min(64, nowT - lastFrameT));
     lastFrameT = nowT;
+    rippleClock += dt;
+    // the drift keeps advancing underneath every state, so returning home
+    // never snaps the words back to a pose they already left
+    driftClock += dt * PACE;
 
-    // the trail's side glides independently of the rise/fall tween above —
-    // it can be mid-glide while the word itself is sitting still (e.g. the
-    // moment the power button is pressed).
     if (sideAnimating){
       var st = Math.min(1, (nowT - sideTween.startT) / sideTween.dur);
       var se = easeInOutSine(st);
@@ -857,18 +981,41 @@
       if (st >= 1){ curSide = sideTween.to; sideAnimating = false; }
     }
 
-    if (seq === 'rising' || seq === 'falling' || seq === 'resetting' || seq === 'topSettle'){
+    if (seq === 'gathering' || seq === 'resetting'){
       var tt = Math.min(1, (nowT - tween.startT) / tween.dur);
       var e = easeInOutSine(tt);
       curY = tween.fromY + (tween.toY - tween.fromY) * e;
       curTrail = tween.fromTrail + (tween.toTrail - tween.fromTrail) * e;
+      // gathering pulls the words in over the first half of the descent so
+      // they are back in line well before the name lands; resetting lets
+      // them bloom back out again over the return
+      gatherK = seq === 'gathering' ? (1 - e) : e;
       if (tt >= 1){
         curY = tween.toY; curTrail = tween.toTrail;
-        if (seq === 'rising') arriveAtTop();
-        else if (seq === 'falling') arriveAtBottom();
-        else if (seq === 'topSettle') seq = 'topPause';
-        else seq = 'home';
+        if (seq === 'gathering') arriveAtBottom();
+        else { seq = 'home'; gatherK = 1; driftHud.classList.add('show'); }
       }
+    }
+
+    // where each word sits relative to its place in the line
+    var driftSpeed = 0;
+    if (layout){
+      for (var i = 0; i < WORDS.length; i++){
+        var d = driftAt(i, driftClock);
+        var nx = d.x * gatherK, ny = d.y * gatherK;
+        driftSpeed += Math.abs(nx - driftOff[i].x) + Math.abs(ny - driftOff[i].y);
+        driftOff[i].x = nx; driftOff[i].y = ny;
+      }
+    }
+
+    // at rest the ink answers the drift itself: it stirs while the words are
+    // travelling and stills whenever they hang at the end of a swing
+    if (seq === 'home'){
+      // roughly the speed the words reach mid-swing, so the ink reads near
+      // full strength at the fastest part of a pass and calms at the turns
+      var ref = (SPREAD_PX * 0.0010 + DRIFT_PX * 0.0011) * PACE * WORDS.length;
+      var target = Math.min(1, (driftSpeed / dt) / (ref || 1)) * RIPPLE_GAIN;
+      curTrail += (target - curTrail) * 0.06;
     }
 
     var wantPower = seq === 'bottom' && (nowT - bottomArrivedAt) >= POWER_DELAY_MS;
@@ -876,41 +1023,43 @@
     if (wantPower && !powerIsShown) powerBtn.classList.add('show');
     else if (!wantPower && powerIsShown) powerBtn.classList.remove('show');
 
-    if (layout && levelCanvases.length){
+    if (layout && wordArt.length){
       var m = layout.margin;
-      var baseX = layout.boxLeft - m;
-      var baseY = layout.boxTop - m + curY;
-      var dw = layout.boxW + m * 2, dh = layout.boxH + m * 2;
+      var lineY = layout.boxTop - m + curY;
 
-      if (curTrail > 0.001){
-        var passes = TRAIL_PASSES;
-        // spacing scales down as passes go up, so the trail keeps the same
-        // overall length/density feel — just subdivided more smoothly.
-        var trailStep = Math.max(6, layout.fontSize * 0.05) * (16 / TRAIL_PASSES);
-        var wavePhase = rippleClock * 0.0032;
+      for (var wi = 0; wi < wordArt.length; wi++){
+        var art = wordArt[wi];
+        var wx = layout.boxLeft + layout.restX[wi] - m + driftOff[wi].x;
+        var wy = lineY + driftOff[wi].y;
 
-        for (var p = passes; p >= 1; p--){
-          var levelIdx = Math.min(NUM_LEVELS - 1, Math.floor((p - 1) / (passes / NUM_LEVELS)));
-          var rows = levelRows[levelIdx];
-          var passY = baseY + curSide * p * trailStep;
-          var amp = (p / passes) * layout.fontSize * 0.19;
-          var alpha = curTrail * 0.68 * Math.pow(1 - (p - 1) / passes, 1.3);
-          if (alpha < 0.01) continue;
-          ctx.globalAlpha = alpha;
-          for (var r = 0; r < rows.length; r++){
-            var row = rows[r];
-            var jitter = amp * (
-              0.55 * Math.sin(r * 0.85 + p * 0.5 + wavePhase) +
-              0.3 * Math.sin(r * 1.6 - p * 0.35 + wavePhase * 1.35) +
-              0.25 * Math.sin(r * 0.4 + p * 0.9 - wavePhase * 0.8)
-            );
-            ctx.drawImage(row.canvas, baseX + jitter, passY + row.top, dw, row.h);
+        if (curTrail > 0.004){
+          var passes = TRAIL_PASSES;
+          var trailStep = Math.max(6, layout.fontSize * 0.05) * (16 / TRAIL_PASSES);
+          var wavePhase = rippleClock * 0.0032;
+
+          for (var p = passes; p >= 1; p--){
+            var levelIdx = Math.min(NUM_LEVELS - 1, Math.floor((p - 1) / (passes / NUM_LEVELS)));
+            var rows = art.rows[levelIdx];
+            var passY = wy + curSide * p * trailStep;
+            var amp = (p / passes) * layout.fontSize * 0.19;
+            var alpha = curTrail * 0.68 * Math.pow(1 - (p - 1) / passes, 1.3);
+            if (alpha < 0.01) continue;
+            ctx.globalAlpha = alpha;
+            for (var r = 0; r < rows.length; r++){
+              var row = rows[r];
+              var jitter = amp * (
+                0.55 * Math.sin(r * 0.85 + p * 0.5 + wavePhase + wi * 1.7) +
+                0.3  * Math.sin(r * 1.6 - p * 0.35 + wavePhase * 1.35) +
+                0.25 * Math.sin(r * 0.4 + p * 0.9 - wavePhase * 0.8 + wi * 0.9)
+              );
+              ctx.drawImage(row.canvas, wx + jitter, passY + row.top, art.w, row.h);
+            }
           }
+          ctx.globalAlpha = 1;
         }
-        ctx.globalAlpha = 1;
-      }
 
-      ctx.drawImage(levelCanvases[0], baseX, baseY, dw, dh);
+        ctx.drawImage(art.levels[0], wx, wy, art.w, art.h);
+      }
     }
 
     requestAnimationFrame(frame);
@@ -941,7 +1090,8 @@
     resizeTimer = setTimeout(function(){
       build();
       seq = 'home'; curY = 0; curTrail = 0; curSide = 1; sideAnimating = false;
-      rippleClock = 0; lastFrameT = null;
+      rippleClock = 0; lastFrameT = null; gatherK = 1;
+      driftHud.classList.add('show');
       powerBtn.classList.remove('show');
       projectsEl.classList.remove('show');
       projectsEl.setAttribute('aria-hidden', 'true');
@@ -955,12 +1105,34 @@
     }, 150);
   });
 
+  // --- the opening screen's sliders. They only exist while the visitor is
+  // still on the home screen; the first tap takes the panel away with it.
+  function bindDrift(id, apply, rebuild){
+    var el = document.getElementById(id);
+    if (!el) return;
+    // a drag on a slider must not also read as "tap anywhere to enter"
+    ['pointerdown','mousedown','touchstart','click'].forEach(function(ev){
+      el.addEventListener(ev, function(e){ e.stopPropagation(); });
+    });
+    el.addEventListener('input', function(){
+      apply(parseFloat(el.value));
+      if (rebuild && layout) build();
+    });
+    apply(parseFloat(el.value));
+  }
+
+  bindDrift('sSpread', function(v){ SPREAD_PX = v; }, true);
+  bindDrift('sDrift',  function(v){ DRIFT_PX = v; }, false);
+  bindDrift('sPace',   function(v){ PACE = v / 100; }, false);
+  bindDrift('sRipple', function(v){ RIPPLE_GAIN = v / 100; }, false);
+
   if (document.fonts && document.fonts.load){
     document.fonts.load(FONT_WEIGHT + ' 100px Inter').then(build).catch(build);
     document.fonts.ready.then(build);
   } else {
     build();
   }
+  driftHud.classList.add('show');
   requestAnimationFrame(frame);
 })();
 </script>
