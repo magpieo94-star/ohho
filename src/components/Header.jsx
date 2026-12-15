@@ -1,10 +1,14 @@
+import { ABOUT_INTRO } from '../data/site';
+
 export default function Header() {
   return (
     <header className="top">
-      <a className="brand" href="#" aria-label="Oh Hojin — home">
-        Oh Hojin
-      </a>
-      <p className="top-role">Spatial Design for IP &amp; Brands</p>
+      <div className="top-id">
+        <a className="brand" href="#" aria-label="Oh Hojin — home">
+          OH HO JIN
+        </a>
+        <p className="top-intro">{ABOUT_INTRO.en}</p>
+      </div>
       <nav className="top-nav" aria-label="Primary">
         <a href="#" aria-current="page">
           Work

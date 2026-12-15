@@ -2,13 +2,18 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import FlexCarousel from './FlexCarousel';
 import Header from './Header';
 import { PROJECTS } from '../data/projects';
-import { CAROUSEL, ABOUT_INTRO } from '../data/site';
+import { CAROUSEL } from '../data/site';
+import { go } from '../useHashRoute';
 import { accentFor } from '../accent';
+
+const DOUBLE_TAP_MS = 360;
+const TAP_SLOP_PX = 10;
 
 export default function Home({ inert }) {
   const [active, setActive] = useState(0);
-  const [focused, setFocused] = useState(false);
-  const justSelected = useRef(false);
+  const activeRef = useRef(0);
+  const press = useRef(null);
+  const lastTap = useRef(null);
 
   // the carousel reads its items once per distinct list of sources, so this
   // array is built a single time rather than on every render
@@ -26,42 +31,56 @@ export default function Home({ inert }) {
     []
   );
 
-  const activeProject = CAROUSEL[active]?.project ?? 0;
-  const project = PROJECTS[activeProject];
-
   const onChange = useCallback(index => {
+    activeRef.current = index;
     setActive(index);
-    setFocused(false);
   }, []);
 
-  // focusOnClick zooms the clicked card; that is the moment the
-  // "open case study" button steps forward. The component has no "focus
-  // closed" callback, so any later tap or key on the stage hands it back.
-  const onSelect = useCallback(() => {
-    justSelected.current = true;
-    setFocused(true);
-  }, []);
+  // a double click (or double tap) on the centre card opens its project.
+  // Counted by hand from pointer events rather than `dblclick`, so it works
+  // the same on touch screens, and a drag never counts as a tap.
+  const onPointerDown = e => {
+    press.current = { x: e.clientX, y: e.clientY };
+  };
 
-  const releaseFocus = () => {
-    if (justSelected.current) {
-      justSelected.current = false;
+  const onPointerUp = e => {
+    const start = press.current;
+    press.current = null;
+    if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_SLOP_PX) {
+      lastTap.current = null;
       return;
     }
-    setFocused(false);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const fromCentre = Math.abs(e.clientX - (rect.left + rect.width / 2));
+    if (fromCentre > rect.width * 0.22) {
+      lastTap.current = null;
+      return;
+    }
+    const now = e.timeStamp;
+    const prev = lastTap.current;
+    if (prev && now - prev.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 40) {
+      lastTap.current = null;
+      const project = PROJECTS[CAROUSEL[activeRef.current]?.project ?? 0];
+      go(`work-${project.slug}`);
+      return;
+    }
+    lastTap.current = { t: now, x: e.clientX, y: e.clientY };
   };
+
+  const activeProject = CAROUSEL[active]?.project ?? 0;
 
   return (
     <div className="home" inert={inert ? '' : undefined} aria-hidden={inert || undefined}>
       <Header />
 
-      <p className="home-intro">{ABOUT_INTRO.en}</p>
-
       <section
         className="stage"
-        aria-label="Selected projects"
-        onPointerUp={releaseFocus}
-        onKeyUp={e => {
-          if (e.key === 'Escape' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') releaseFocus();
+        aria-label="Projects — double-click the centre image to open it"
+        style={{ '--accent': accentFor(activeProject) }}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && e.shiftKey) go(`work-${PROJECTS[activeProject].slug}`);
         }}
       >
         <div style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -75,43 +94,14 @@ export default function Home({ inert }) {
             focusOnClick
             captions
             onChange={onChange}
-            onSelect={onSelect}
           />
         </div>
-
-        <a
-          className={`stage-cta${focused ? ' is-lit' : ''}`}
-          href={`#work-${project.slug}`}
-          style={{ '--accent': accentFor(activeProject) }}
-        >
-          <span className="stage-cta-num">{project.num}</span>
-          <span className="stage-cta-label">Open case study</span>
-          <span aria-hidden="true">→</span>
-        </a>
       </section>
 
-      <section className="index" aria-labelledby="index-title">
-        <div className="index-head">
-          <h2 id="index-title">
-            Selected Work <span>({String(PROJECTS.length).padStart(2, '0')})</span>
-          </h2>
-          <p className="index-hint">Drag, scroll or use ← → · click a card to focus</p>
-        </div>
-        <ol className="index-list">
-          {PROJECTS.map((p, i) => (
-            <li key={p.slug} className={i === activeProject ? 'is-active' : ''} style={{ '--accent': accentFor(i) }}>
-              <a href={`#work-${p.slug}`}>
-                <span className="index-num">{p.num}</span>
-                <span className="index-name">{p.name}</span>
-                <span className="index-kind">
-                  {p.kind}
-                  {p.year && <em>{p.year}</em>}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <p className="home-hint" aria-hidden="true">
+        Drag to browse &middot; <span className="hint-mouse">double-click</span>
+        <span className="hint-touch">double-tap</span> to open
+      </p>
     </div>
   );
 }

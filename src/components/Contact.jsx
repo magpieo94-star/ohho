@@ -6,7 +6,7 @@ export default function Contact() {
       <ul className="contact-list">
         {CONTACT.map(c => (
           <li key={c.label}>
-            <span className="eyebrow">{c.label}</span>
+            <span className="label">{c.label}</span>
             <a href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>
               {c.text}
               <span aria-hidden="true" className="contact-arrow">

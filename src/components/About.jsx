@@ -3,7 +3,7 @@ import { ABOUT_INTRO, EDUCATION, EXPERIENCE, CLIENTS, RIGHTS_NOTICE } from '../d
 function Entries({ title, list }) {
   return (
     <div className="about-group">
-      <h2 className="eyebrow">{title}</h2>
+      <h2 className="label">{title}</h2>
       <ul>
         {list.map(e => (
           <li key={e.org}>
@@ -21,11 +21,11 @@ export default function About() {
   return (
     <article className="page about">
       <header className="page-hero">
+        <p className="about-lead about-lead-ko" lang="ko">
+          {ABOUT_INTRO.ko}
+        </p>
         <p className="about-lead" lang="en">
           {ABOUT_INTRO.en}
-        </p>
-        <p className="about-lead-ko" lang="ko">
-          {ABOUT_INTRO.ko}
         </p>
       </header>
 
@@ -35,7 +35,7 @@ export default function About() {
       </div>
 
       <section className="about-clients" aria-labelledby="clients-title">
-        <h2 className="eyebrow" id="clients-title">
+        <h2 className="label" id="clients-title">
           Projects
         </h2>
         <ul className="client-grid">
