@@ -2,7 +2,7 @@ import { PROJECTS } from '../data/projects';
 import { RIGHTS_NOTICE } from '../data/site';
 import { accentFor } from '../accent';
 
-const asset = src => (src.startsWith('/') ? src : `/${src}`);
+const asset = src => src.replace(/^\//, '');
 
 function Media({ item, onZoom }) {
   if (item.video) {
@@ -81,7 +81,7 @@ export default function CaseStudy({ index, onZoom }) {
 
       <p className="legal">{RIGHTS_NOTICE}</p>
 
-      <a className="case-next" href={`#/work/${next.slug}`} style={{ '--accent': accentFor((index + 1) % PROJECTS.length) }}>
+      <a className="case-next" href={`#work-${next.slug}`} style={{ '--accent': accentFor((index + 1) % PROJECTS.length) }}>
         <span className="case-next-label">Next project — {next.num}</span>
         <span className="case-next-name">
           {next.name} <span aria-hidden="true">→</span>

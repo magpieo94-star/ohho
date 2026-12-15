@@ -33,7 +33,7 @@ export default function Sheet({ open, onClose, label, resetKey, locked = false, 
       inert={open ? undefined : ''}
     >
       <div className="sheet-bar">
-        <a className="brand brand-small" href="#/">
+        <a className="brand brand-small" href="#">
           Oh Hojin
         </a>
         <span className="sheet-label">{label}</span>

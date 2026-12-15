@@ -24,7 +24,7 @@ export const EXPERIENCE = [{ org: 'FM Communications', detail: 'Spatial Design T
 export const CLIENTS = [
   {
     name: 'NC',
-    logo: '/logos/nc.png',
+    logo: 'logos/nc.png',
     projects: [
       { year: '2025', title: 'Tokyo Game Show Booth Planning & Design' },
       { year: '2025', title: 'AGF Booth Planning & Design' }
@@ -32,7 +32,7 @@ export const CLIENTS = [
   },
   {
     name: 'Riot Games',
-    logo: '/logos/riot-games.png',
+    logo: 'logos/riot-games.png',
     projects: [
       { year: '2024', title: 'Arcane Season 2 Pop-up Store at Shinsegae Gangnam' },
       { year: '2024', title: 'Arcane Season 2 Fan Festival at Seongsu' },
@@ -41,12 +41,12 @@ export const CLIENTS = [
   },
   {
     name: 'Disney+',
-    logo: '/logos/disney.png',
+    logo: 'logos/disney.png',
     projects: [{ year: '2026', title: 'Shop for Killers 2 Pop-up Store in Gangnam' }]
   },
   {
     name: 'Samsung',
-    logo: '/logos/samsung.png',
+    logo: 'logos/samsung.png',
     logoHeight: 16.5,
     projects: [
       { year: '2025', title: 'Samsung AI Forum Spatial Design' },
@@ -55,7 +55,7 @@ export const CLIENTS = [
   },
   {
     name: 'Hyundai Motor Group',
-    logo: '/logos/hyundai-motor-group.png',
+    logo: 'logos/hyundai-motor-group.png',
     projects: [
       { year: '2024', title: 'Corporate Event Spatial Design' },
       { year: '2025', title: 'Corporate Event Spatial Design' },
@@ -64,13 +64,13 @@ export const CLIENTS = [
   },
   {
     name: 'Virnect',
-    logo: '/logos/virnect.png',
+    logo: 'logos/virnect.png',
     logoHeight: 19.5,
     projects: [{ year: '2024', title: 'Year-round Exhibition Space Management' }]
   },
   {
     name: 'Nespresso',
-    logo: '/logos/nespresso.png',
+    logo: 'logos/nespresso.png',
     logoHeight: 17.5,
     projects: [
       { year: '2024', title: 'Vertuo Pop-up Store at Shinsegae Gangnam' },
@@ -80,12 +80,12 @@ export const CLIENTS = [
   },
   {
     name: 'CJ ENM',
-    logo: '/logos/cj-enm.png',
+    logo: 'logos/cj-enm.png',
     projects: [{ year: '2024', title: 'KCON Hong Kong Exhibition Booth Spatial Design' }]
   },
   {
     name: 'Garmin',
-    logo: '/logos/garmin.png',
+    logo: 'logos/garmin.png',
     logoHeight: 15.5,
     projects: [
       { year: '2025', title: 'Spoe X Influencer Event Spatial Design' },
@@ -94,7 +94,7 @@ export const CLIENTS = [
   },
   {
     name: 'Mitutoyo',
-    logo: '/logos/mitutoyo.png',
+    logo: 'logos/mitutoyo.png',
     logoHeight: 24,
     projects: [{ title: 'HQ Showroom Spatial Design' }, { title: 'HQ Total Interior Renovation' }]
   }
@@ -108,7 +108,7 @@ export const CONTACT = [
 
 // The home carousel: a few photographs from each project, in project order.
 // `project` is the index into PROJECTS that a card belongs to.
-const shot = (project, src, alt) => ({ project, src: `/images/${src}`, alt });
+const shot = (project, src, alt) => ({ project, src: `images/${src}`, alt });
 
 export const CAROUSEL = [
   shot(0, 'p0/08.jpg', 'Vertuo Double Espresso Bar counter in a department store'),

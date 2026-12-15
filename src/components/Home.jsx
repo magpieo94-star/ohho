@@ -81,7 +81,7 @@ export default function Home({ inert }) {
 
         <a
           className={`stage-cta${focused ? ' is-lit' : ''}`}
-          href={`#/work/${project.slug}`}
+          href={`#work-${project.slug}`}
           style={{ '--accent': accentFor(activeProject) }}
         >
           <span className="stage-cta-num">{project.num}</span>
@@ -100,7 +100,7 @@ export default function Home({ inert }) {
         <ol className="index-list">
           {PROJECTS.map((p, i) => (
             <li key={p.slug} className={i === activeProject ? 'is-active' : ''} style={{ '--accent': accentFor(i) }}>
-              <a href={`#/work/${p.slug}`}>
+              <a href={`#work-${p.slug}`}>
                 <span className="index-num">{p.num}</span>
                 <span className="index-name">{p.name}</span>
                 <span className="index-kind">
