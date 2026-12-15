@@ -8,8 +8,8 @@ import { accentFor } from '../accent';
 
 const DOUBLE_TAP_MS = 360;
 const TAP_SLOP_PX = 10;
-// the centre card stands about a third of the screen's height
-const CARD_SHARE_OF_SCREEN = 1 / 3;
+// the centre card stands at 80% of a third of the screen's height
+const CARD_SHARE_OF_SCREEN = (1 / 3) * 0.8;
 
 export default function Home({ inert }) {
   const [active, setActive] = useState(0);
@@ -28,7 +28,7 @@ export default function Home({ inert }) {
       const h = stage.clientHeight;
       if (!h) return;
       const share = (window.innerHeight * CARD_SHARE_OF_SCREEN) / h;
-      setCardHeight(Math.round(Math.min(0.9, Math.max(0.2, share)) * 1000) / 1000);
+      setCardHeight(Math.round(Math.min(0.9, Math.max(0.15, share)) * 1000) / 1000);
     };
     measure();
     const stageObserver = new ResizeObserver(measure);
