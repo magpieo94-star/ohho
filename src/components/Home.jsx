@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FlexCarousel from './FlexCarousel';
 import Header from './Header';
 import { PROJECTS } from '../data/projects';
@@ -8,12 +8,37 @@ import { accentFor } from '../accent';
 
 const DOUBLE_TAP_MS = 360;
 const TAP_SLOP_PX = 10;
+// the centre card stands about a third of the screen's height
+const CARD_SHARE_OF_SCREEN = 1 / 3;
 
 export default function Home({ inert }) {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const press = useRef(null);
   const lastTap = useRef(null);
+  const stageRef = useRef(null);
+  const [cardHeight, setCardHeight] = useState(0.4);
+
+  // the carousel sizes its cards as a fraction of its own box, so convert
+  // "a third of the screen" into that fraction whenever either one resizes
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    const measure = () => {
+      const h = stage.clientHeight;
+      if (!h) return;
+      const share = (window.innerHeight * CARD_SHARE_OF_SCREEN) / h;
+      setCardHeight(Math.round(Math.min(0.9, Math.max(0.2, share)) * 1000) / 1000);
+    };
+    measure();
+    const stageObserver = new ResizeObserver(measure);
+    stageObserver.observe(stage);
+    window.addEventListener('resize', measure);
+    return () => {
+      stageObserver.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   // the carousel reads its items once per distinct list of sources, so this
   // array is built a single time rather than on every render
@@ -74,6 +99,7 @@ export default function Home({ inert }) {
       <Header />
 
       <section
+        ref={stageRef}
         className="stage"
         aria-label="Projects — double-click the centre image to open it"
         style={{ '--accent': accentFor(activeProject) }}
@@ -88,7 +114,7 @@ export default function Home({ inert }) {
             items={items}
             preset="liquid"
             intro="rise"
-            cardHeight={0.5}
+            cardHeight={cardHeight}
             gap={12}
             squeeze={0.2}
             focusOnClick
