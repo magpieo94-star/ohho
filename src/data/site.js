@@ -124,8 +124,5 @@ export const CAROUSEL = [
   shot(3, 'p3/13.jpg', 'Stage event crowd at the AGF booth'),
   shot(4, 'p4/01-poster.jpg', 'Killers’ Shopping Mall container facade on Gangnam-daero'),
   shot(4, 'p4/05.jpg', 'Red-lit weapons shop counter inside the pop-up'),
-  shot(4, 'p4/02.jpg', 'Facade in its street context among out-of-home ads'),
-  shot(5, 'p5/01-poster.jpg', 'VALORANT Champions 2024 concept film still at COEX'),
-  shot(5, 'p5/02-poster.jpg', 'Moana 2 projection chamber concept film still'),
-  shot(5, 'p5/03-poster.jpg', 'Headquarters lobby and lounge concept film still')
+  shot(4, 'p4/02.jpg', 'Facade in its street context among out-of-home ads')
 ];
