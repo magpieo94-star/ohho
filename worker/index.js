@@ -20,11 +20,10 @@ const FB_GRAPH = 'https://graph.facebook.com/v24.0';
 const isInstagramToken = token => token.startsWith('IG');
 const FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
 const POSTS = 30;
-const FEED_TTL = 15 * 60; // how long a fetched feed is served before asking again
-const STALE_TTL = 7 * 24 * 60 * 60; // the last good feed, used if Instagram fails
+const FEED_TTL = 10 * 60; // after this a cached feed is refreshed in the background
+const STALE_TTL = 7 * 24 * 60 * 60; // how long a cached feed is kept at all
 const IMAGE_TTL = 24 * 60 * 60;
-const FEED_KEY = 'https://ohho.space/__instagram/feed';
-const STALE_KEY = 'https://ohho.space/__instagram/feed-last-good';
+const FEED_KEY = 'https://ohho.space/__instagram/feed-v2';
 
 const json = (body, status = 200, maxAge = 300) =>
   new Response(JSON.stringify(body), {
@@ -66,30 +65,41 @@ async function fetchPosts(env) {
     .filter(m => m.source && /^\d+$/.test(m.id));
 }
 
-async function readCached(key) {
-  const hit = await caches.default.match(key);
+// The feed is kept in this data centre's cache for a week. Within FEED_TTL it
+// is served as is; after that it is still served at once while a fresh copy
+// is fetched in the background, so visitors only ever wait on Instagram in a
+// data centre that has never fetched the feed.
+async function readCached() {
+  const hit = await caches.default.match(FEED_KEY);
   return hit ? hit.json() : null;
 }
 
-function writeCached(ctx, key, posts, ttl) {
-  const res = new Response(JSON.stringify(posts), {
-    headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` }
+function writeCached(ctx, posts) {
+  const res = new Response(JSON.stringify({ fetchedAt: Date.now(), posts }), {
+    headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${STALE_TTL}` }
   });
-  ctx.waitUntil(caches.default.put(key, res));
+  ctx.waitUntil(caches.default.put(FEED_KEY, res));
+}
+
+async function fetchAndStore(env, ctx) {
+  const posts = await fetchPosts(env);
+  if (posts) writeCached(ctx, posts);
+  return posts;
 }
 
 async function getPosts(env, ctx) {
-  const fresh = await readCached(FEED_KEY);
-  if (fresh) return fresh;
+  const cached = await readCached();
+  if (cached && Array.isArray(cached.posts)) {
+    if (Date.now() - cached.fetchedAt > FEED_TTL * 1000) {
+      ctx.waitUntil(fetchAndStore(env, ctx).catch(err => console.error('instagram feed refresh', err)));
+    }
+    return cached.posts;
+  }
   try {
-    const posts = await fetchPosts(env);
-    if (posts === null) return null;
-    writeCached(ctx, FEED_KEY, posts, FEED_TTL);
-    writeCached(ctx, STALE_KEY, posts, STALE_TTL);
-    return posts;
+    return await fetchAndStore(env, ctx);
   } catch (err) {
     console.error('instagram feed', err);
-    return readCached(STALE_KEY);
+    return null;
   }
 }
 
@@ -104,7 +114,7 @@ async function feed(env, ctx) {
     caption,
     timestamp
   }));
-  return json({ items }, 200, 300);
+  return json({ items }, 200, 120);
 }
 
 async function media(id, request, env, ctx) {

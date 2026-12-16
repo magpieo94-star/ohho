@@ -5,7 +5,7 @@ import { PROJECTS } from '../data/projects';
 import { AI_VISUALS, CAROUSEL } from '../data/site';
 import { go } from '../useHashRoute';
 import { accentFor } from '../accent';
-import { loadInstagram } from '../instagram';
+import { loadInstagram, rememberedInstagram } from '../instagram';
 import { AI_ACCENT } from './AiVisuals';
 
 const DOUBLE_TAP_MS = 360;
@@ -14,8 +14,9 @@ const TAP_SLOP_PX = 10;
 const CARD_SHARE_OF_SCREEN = (1 / 3) * 0.8;
 // the newest Instagram posts that join the carousel after the projects
 const INSTAGRAM_CARDS = 2;
-// how long the carousel waits for the Instagram feed before starting without it
-const FEED_WAIT_MS = 1500;
+// how long a first-time visitor's carousel waits for the Instagram feed
+// before starting without it (returning visitors start at once, see below)
+const FEED_WAIT_MS = 6000;
 
 // The carousel's cards: a few photographs per project, then the latest AI
 // visuals from Instagram (or a single cover card when the feed is unavailable).
@@ -68,9 +69,15 @@ export default function Home({ inert }) {
   }, []);
 
   // The carousel restarts whenever its list of images changes, so the list is
-  // settled once: with the Instagram posts if they arrive in time, else without.
-  const [items, setItems] = useState(null);
+  // settled once. A returning visitor starts at once with the posts seen last
+  // time (a newer feed shows on the next visit); a first visit waits for the
+  // feed, and only falls back to the cover card if it fails or takes too long.
+  const [items, setItems] = useState(() => {
+    const remembered = rememberedInstagram();
+    return remembered.length ? buildCards(remembered) : null;
+  });
   useEffect(() => {
+    if (items) return undefined;
     let settled = false;
     const settle = posts => {
       if (settled) return;
@@ -83,6 +90,8 @@ export default function Home({ inert }) {
       settled = true;
       clearTimeout(timer);
     };
+    // runs once: `items` only matters for the first render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const cards = items || [];
 
