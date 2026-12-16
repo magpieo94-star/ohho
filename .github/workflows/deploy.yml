@@ -1,9 +1,17 @@
 name: Deploy to Cloudflare
 
+# Deploys whenever main changes (and on version tags or by hand).
+# Work happens on other branches; merging into main is the release step.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch: {}
+
+# a newer push replaces a deploy that is still waiting, never one mid-way
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
