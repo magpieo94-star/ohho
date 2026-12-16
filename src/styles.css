@@ -224,6 +224,11 @@ button {
     visibility 0s linear 0.6s;
 }
 
+/* the AI Visuals page sits on white, so the posts' own white frames melt into it */
+.sheet--white {
+  --panel: #fff;
+}
+
 .sheet.is-open {
   opacity: 1;
   visibility: visible;

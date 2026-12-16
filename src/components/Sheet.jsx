@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 // A full-screen page that slides up over the home stage (case studies,
 // About, Contact). Closing it — ✕, Esc, or the browser's back button —
 // returns to the carousel exactly where it was left.
-export default function Sheet({ open, onClose, label, resetKey, locked = false, children }) {
+export default function Sheet({ open, onClose, label, resetKey, locked = false, tone, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function Sheet({ open, onClose, label, resetKey, locked = false, 
   return (
     <div
       ref={ref}
-      className={`sheet${open ? ' is-open' : ''}`}
+      className={`sheet${tone ? ` sheet--${tone}` : ''}${open ? ' is-open' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={label}

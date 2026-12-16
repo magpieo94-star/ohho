@@ -44,7 +44,7 @@ export default function App() {
         <CaseStudy index={shownProject} onZoom={setLightbox} />
       </Sheet>
 
-      <Sheet open={route.view === 'ai'} onClose={closeSheet} label="AI Visuals">
+      <Sheet open={route.view === 'ai'} onClose={closeSheet} label="AI Visuals" tone="white">
         <AiVisuals />
       </Sheet>
 
