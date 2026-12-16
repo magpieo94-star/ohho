@@ -13,7 +13,7 @@ const TAP_SLOP_PX = 10;
 // the centre card stands at 80% of a third of the screen's height
 const CARD_SHARE_OF_SCREEN = (1 / 3) * 0.8;
 // the newest Instagram posts that join the carousel after the projects
-const INSTAGRAM_CARDS = 4;
+const INSTAGRAM_CARDS = 2;
 // how long the carousel waits for the Instagram feed before starting without it
 const FEED_WAIT_MS = 1500;
 
