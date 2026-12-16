@@ -14,6 +14,10 @@ custom_domain = true
 pattern = "www.ohho.space"
 custom_domain = true
 
+# The Instagram account whose posts feed the AI Visuals page (@str__gth).
+[vars]
+IG_USER_ID = "17841431676830878"
+
 # Refreshes the Instagram access token once a day (see worker/index.js).
 [triggers]
 crons = ["17 3 * * *"]

@@ -7,12 +7,17 @@
 // GET /api/instagram/media/<id> one post's image, proxied so the page can draw
 //                               it in WebGL without cross-origin trouble
 //
-// Setup (once): add the account's long-lived Instagram access token as the
-// Worker secret IG_TOKEN. A daily cron refreshes it before its 60 days run
-// out; with a KV namespace bound as IG_STATE, the refreshed token is kept
-// there and used in place of the secret.
+// Setup (once): add the account's access token as the Worker secret IG_TOKEN.
+// Two kinds of token work:
+//  - a system user token from Meta's unified login ("EAA…", never expires),
+//    read through graph.facebook.com for the account IG_USER_ID;
+//  - an Instagram-login token ("IG…", 60 days), read through
+//    graph.instagram.com. A daily cron refreshes this kind; with a KV
+//    namespace bound as IG_STATE, the refreshed token is kept there.
 
 const GRAPH = 'https://graph.instagram.com';
+const FB_GRAPH = 'https://graph.facebook.com/v24.0';
+const isInstagramToken = token => token.startsWith('IG');
 const FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
 const POSTS = 30;
 const FEED_TTL = 15 * 60; // how long a fetched feed is served before asking again
@@ -41,7 +46,11 @@ async function accessToken(env) {
 async function fetchPosts(env) {
   const token = await accessToken(env);
   if (!token) return null;
-  const url = `${GRAPH}/me/media?fields=${FIELDS}&limit=${POSTS}&access_token=${encodeURIComponent(token)}`;
+  const query = `fields=${FIELDS}&limit=${POSTS}&access_token=${encodeURIComponent(token)}`;
+  let url;
+  if (isInstagramToken(token)) url = `${GRAPH}/me/media?${query}`;
+  else if (env.IG_USER_ID) url = `${FB_GRAPH}/${env.IG_USER_ID}/media?${query}`;
+  else throw new Error('IG_USER_ID is not set');
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Instagram answered ${res.status}`);
   const { data = [] } = await res.json();
@@ -120,11 +129,11 @@ async function media(id, request, env, ctx) {
   return res;
 }
 
-// A long-lived token lasts 60 days from its last refresh; refreshing it every
+// An Instagram-login token lasts 60 days from its last refresh; refreshing it every
 // day keeps it alive indefinitely.
 async function refreshToken(env) {
   const token = await accessToken(env);
-  if (!token) return;
+  if (!token || !isInstagramToken(token)) return; // system user tokens never expire
   const res = await fetch(
     `${GRAPH}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`
   );
