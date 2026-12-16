@@ -13,3 +13,14 @@ custom_domain = true
 [[routes]]
 pattern = "www.ohho.space"
 custom_domain = true
+
+# Refreshes the Instagram access token once a day (see worker/index.js).
+[triggers]
+crons = ["17 3 * * *"]
+
+# Optional: a KV namespace keeps the refreshed Instagram token. Create one in
+# the Cloudflare dashboard (Storage & Databases → KV), then uncomment this
+# with its ID.
+# [[kv_namespaces]]
+# binding = "IG_STATE"
+# id = "<namespace id>"

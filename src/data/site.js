@@ -106,6 +106,18 @@ export const CONTACT = [
   { label: 'LinkedIn', text: 'LinkedIn', href: 'https://www.linkedin.com/in/hojin-oh-978712383/', external: true }
 ];
 
+// AI visuals: the Instagram account feeds the site automatically through the
+// Worker (/api/instagram); Pinterest is linked.
+export const AI_VISUALS = {
+  title: 'AI Visuals',
+  kind: 'Instagram · Pinterest',
+  cover: 'images/ai-visuals/cover.png',
+  links: [
+    { label: 'Instagram', text: '@str__gth', href: 'https://www.instagram.com/str__gth/' },
+    { label: 'Pinterest', text: 'Pinterest', href: 'https://pin.it/6eeJBvTiN' }
+  ]
+};
+
 // The home carousel: a few photographs from each project, in project order.
 // `project` is the index into PROJECTS that a card belongs to.
 const shot = (project, src, alt) => ({ project, src: `images/${src}`, alt });

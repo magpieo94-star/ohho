@@ -6,6 +6,7 @@ import Sheet from './components/Sheet';
 import CaseStudy from './components/CaseStudy';
 import About from './components/About';
 import Contact from './components/Contact';
+import AiVisuals from './components/AiVisuals';
 import Lightbox from './components/Lightbox';
 
 export default function App() {
@@ -41,6 +42,10 @@ export default function App() {
         locked={!!lightbox}
       >
         <CaseStudy index={shownProject} onZoom={setLightbox} />
+      </Sheet>
+
+      <Sheet open={route.view === 'ai'} onClose={closeSheet} label="AI Visuals">
+        <AiVisuals />
       </Sheet>
 
       <Sheet open={route.view === 'about'} onClose={closeSheet} label="About">

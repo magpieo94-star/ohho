@@ -1,15 +1,42 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import FlexCarousel from './FlexCarousel';
 import Header from './Header';
 import { PROJECTS } from '../data/projects';
-import { CAROUSEL } from '../data/site';
+import { AI_VISUALS, CAROUSEL } from '../data/site';
 import { go } from '../useHashRoute';
 import { accentFor } from '../accent';
+import { loadInstagram } from '../instagram';
+import { AI_ACCENT } from './AiVisuals';
 
 const DOUBLE_TAP_MS = 360;
 const TAP_SLOP_PX = 10;
 // the centre card stands at 80% of a third of the screen's height
 const CARD_SHARE_OF_SCREEN = (1 / 3) * 0.8;
+// the newest Instagram posts that join the carousel after the projects
+const INSTAGRAM_CARDS = 4;
+// how long the carousel waits for the Instagram feed before starting without it
+const FEED_WAIT_MS = 1500;
+
+// The carousel's cards: a few photographs per project, then the latest AI
+// visuals from Instagram (or a single cover card when the feed is unavailable).
+function buildCards(posts) {
+  const projects = CAROUSEL.map(shot => {
+    const p = PROJECTS[shot.project];
+    return {
+      src: shot.src,
+      alt: shot.alt,
+      title: p.name,
+      subtitle: [p.kind, p.year].filter(Boolean).join(' · '),
+      route: `work-${p.slug}`,
+      accent: accentFor(shot.project)
+    };
+  });
+  const ai = { title: AI_VISUALS.title, subtitle: AI_VISUALS.kind, route: 'ai-visuals', accent: AI_ACCENT };
+  const visuals = posts.length
+    ? posts.slice(0, INSTAGRAM_CARDS).map(post => ({ ...ai, src: post.image, alt: 'AI visual from Instagram' }))
+    : [{ ...ai, src: AI_VISUALS.cover, alt: 'AI Visuals' }];
+  return [...projects, ...visuals];
+}
 
 export default function Home({ inert }) {
   const [active, setActive] = useState(0);
@@ -40,21 +67,24 @@ export default function Home({ inert }) {
     };
   }, []);
 
-  // the carousel reads its items once per distinct list of sources, so this
-  // array is built a single time rather than on every render
-  const items = useMemo(
-    () =>
-      CAROUSEL.map(shot => {
-        const p = PROJECTS[shot.project];
-        return {
-          src: shot.src,
-          alt: shot.alt,
-          title: p.name,
-          subtitle: [p.kind, p.year].filter(Boolean).join(' · ')
-        };
-      }),
-    []
-  );
+  // The carousel restarts whenever its list of images changes, so the list is
+  // settled once: with the Instagram posts if they arrive in time, else without.
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let settled = false;
+    const settle = posts => {
+      if (settled) return;
+      settled = true;
+      setItems(buildCards(posts));
+    };
+    const timer = setTimeout(() => settle([]), FEED_WAIT_MS);
+    loadInstagram().then(settle);
+    return () => {
+      settled = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  const cards = items || [];
 
   const onChange = useCallback(index => {
     activeRef.current = index;
@@ -85,14 +115,14 @@ export default function Home({ inert }) {
     const prev = lastTap.current;
     if (prev && now - prev.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 40) {
       lastTap.current = null;
-      const project = PROJECTS[CAROUSEL[activeRef.current]?.project ?? 0];
-      go(`work-${project.slug}`);
+      const card = cards[activeRef.current];
+      if (card) go(card.route);
       return;
     }
     lastTap.current = { t: now, x: e.clientX, y: e.clientY };
   };
 
-  const activeProject = CAROUSEL[active]?.project ?? 0;
+  const activeCard = cards[active];
 
   return (
     <div className="home" inert={inert ? '' : undefined} aria-hidden={inert || undefined}>
@@ -102,25 +132,27 @@ export default function Home({ inert }) {
         ref={stageRef}
         className="stage"
         aria-label="Projects — double-click the centre image to open it"
-        style={{ '--accent': accentFor(activeProject) }}
+        style={{ '--accent': activeCard?.accent || accentFor(0) }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onKeyDown={e => {
-          if (e.key === 'Enter' && e.shiftKey) go(`work-${PROJECTS[activeProject].slug}`);
+          if (e.key === 'Enter' && e.shiftKey && activeCard) go(activeCard.route);
         }}
       >
         <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-          <FlexCarousel
-            items={items}
-            preset="liquid"
-            intro="rise"
-            cardHeight={cardHeight}
-            gap={12}
-            squeeze={0.2}
-            focusOnClick
-            captions
-            onChange={onChange}
-          />
+          {items && (
+            <FlexCarousel
+              items={items}
+              preset="liquid"
+              intro="rise"
+              cardHeight={cardHeight}
+              gap={12}
+              squeeze={0.2}
+              focusOnClick
+              captions
+              onChange={onChange}
+            />
+          )}
         </div>
       </section>
 
