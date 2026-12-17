@@ -525,21 +525,50 @@ button {
   text-align: center;
 }
 
-.about-lead,
-.about-lead-ko {
-  margin: 0 auto;
-  max-width: 620px;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.8;
-  opacity: 0.9;
+/* the intro reads like a type poster: big hairline lines, left-aligned,
+   each hung from a circled index number between thin rules */
+.about-hero {
+  text-align: left;
+  padding-bottom: clamp(48px, 9vh, 96px);
+}
+
+.about-line {
+  display: grid;
+  grid-template-columns: clamp(30px, 4.2vw, 52px) minmax(0, 1fr);
+  align-items: baseline;
+  padding: clamp(14px, 2.2vh, 22px) 0 clamp(18px, 2.8vh, 28px);
+  border-top: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.about-line:last-child {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.about-num {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-weight: 100;
+  font-size: clamp(15px, 1.7vw, 22px);
+  line-height: 1;
+}
+
+.about-lead {
+  margin: 0;
+  font-family: 'Lexend Exa', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-weight: 100;
+  letter-spacing: -0.01em;
 }
 
 .about-lead-ko {
-  margin-top: 10px;
+  font-size: clamp(21px, 3.1vw, 40px);
+  line-height: 1.32;
+  letter-spacing: -0.02em;
   word-break: keep-all;
-  /* a variable Korean face, so the intro's weight can move (see About.jsx) */
-  font-family: 'Inter', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+.about-lead-en {
+  font-size: clamp(16px, 2.2vw, 29px);
+  line-height: 1.34;
+  font-variant-caps: small-caps;
 }
 
 .about-cv {

@@ -2,12 +2,12 @@ import { useRef } from 'react';
 import VariableProximity from './VariableProximity';
 import { ABOUT_INTRO, EDUCATION, EXPERIENCE, CLIENTS, RIGHTS_NOTICE } from '../data/site';
 
-// The intro's letters thicken as the cursor passes over them; with no cursor
-// near, a slow wave of weight drifts through the text instead. At rest they
-// keep the page's usual weight, so the mood stays as it was.
+// The intro is set like a type poster: hairline letters, numbered like an
+// index. They thicken as the cursor passes over them; with no cursor near, a
+// slow wave of weight drifts through the text instead.
 const PROXIMITY = {
-  fromFontVariationSettings: "'wght' 500",
-  toFontVariationSettings: "'wght' 760",
+  fromFontVariationSettings: "'wght' 100",
+  toFontVariationSettings: "'wght' 420",
   radius: 80,
   falloff: 'gaussian',
   smoothing: 0.3,
@@ -35,13 +35,19 @@ export default function About() {
   const introRef = useRef(null);
   return (
     <article className="page about">
-      <header className="page-hero" ref={introRef}>
-        <p className="about-lead about-lead-ko" lang="ko">
-          <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
-        </p>
-        <p className="about-lead" lang="en">
-          <VariableProximity label={ABOUT_INTRO.en} containerRef={introRef} {...PROXIMITY} />
-        </p>
+      <header className="page-hero about-hero" ref={introRef}>
+        <div className="about-line">
+          <span className="about-num" aria-hidden="true">①</span>
+          <p className="about-lead about-lead-ko" lang="ko">
+            <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
+          </p>
+        </div>
+        <div className="about-line">
+          <span className="about-num" aria-hidden="true">②</span>
+          <p className="about-lead about-lead-en" lang="en">
+            <VariableProximity label={ABOUT_INTRO.en} containerRef={introRef} {...PROXIMITY} />
+          </p>
+        </div>
       </header>
 
       <div className="about-cv">
