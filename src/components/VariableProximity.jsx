@@ -49,6 +49,7 @@ const VariableProximity = forwardRef((props, ref) => {
     scale = 1,
     lift = 0,
     idleWave = false,
+    step = 0,
     fontSize,
     className = '',
     onClick,
@@ -164,8 +165,11 @@ const VariableProximity = forwardRef((props, ref) => {
       if (!transformed) letter.style.transform = '';
     });
 
+    // step > 0 snaps each axis to that grid: the browser can then reuse font
+    // instances instead of reshaping every letter at a new weight each frame
+    const snap = value => (step > 0 ? Math.round(value / step) * step : value);
     const settingsAt = level =>
-      axes.map(({ axis, fromValue, toValue }) => `'${axis}' ${fromValue + (toValue - fromValue) * level}`).join(', ');
+      axes.map(({ axis, fromValue, toValue }) => `'${axis}' ${snap(fromValue + (toValue - fromValue) * level)}`).join(', ');
 
     const measureAnchors = () => {
       const letters = letterRefs.current;
@@ -359,6 +363,7 @@ const VariableProximity = forwardRef((props, ref) => {
     scale,
     lift,
     idleWave,
+    step,
     fontSize,
     label,
     lineStarts

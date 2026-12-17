@@ -49,7 +49,7 @@ export default function App() {
       </Sheet>
 
       <Sheet open={route.view === 'about'} onClose={closeSheet} label="About">
-        <About />
+        <About active={route.view === 'about'} />
       </Sheet>
 
       <Sheet open={route.view === 'contact'} onClose={closeSheet} label="Contact">

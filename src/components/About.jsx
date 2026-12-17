@@ -11,7 +11,8 @@ const PROXIMITY = {
   radius: 80,
   falloff: 'gaussian',
   smoothing: 0.3,
-  idleWave: true
+  idleWave: true,
+  step: 25
 };
 
 function Entries({ title, list }) {
@@ -31,16 +32,23 @@ function Entries({ title, list }) {
   );
 }
 
-export default function About() {
+// Closed, the sheet still lays its text out; animating it there would cost a
+// layout of the whole page every frame, so the letters only move while open.
+function Lead({ text, active, containerRef }) {
+  if (!active) return text;
+  return <VariableProximity label={text} containerRef={containerRef} {...PROXIMITY} />;
+}
+
+export default function About({ active = false }) {
   const introRef = useRef(null);
   return (
     <article className="page about">
       <header className="page-hero about-hero" ref={introRef}>
         <p className="about-lead about-lead-ko" lang="ko">
-          <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
+          <Lead text={ABOUT_INTRO.ko} active={active} containerRef={introRef} />
         </p>
         <p className="about-lead about-lead-en" lang="en">
-          <VariableProximity label={ABOUT_INTRO.en.replace(' —', '\u00a0—')} containerRef={introRef} {...PROXIMITY} />
+          <Lead text={ABOUT_INTRO.en.replace(' —', '\u00a0—')} active={active} containerRef={introRef} />
         </p>
       </header>
 
