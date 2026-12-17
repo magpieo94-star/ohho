@@ -7,6 +7,11 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 // The carousel bends its picture through a lens; the ruler is drawn through
 // the same lens maths (mirrored from FlexCarousel's lens shader), so it curves
 // exactly with the cards. The carousel calls draw() with every frame it draws.
+//
+// The graduations answer the cursor the way React Bits' LineSidebar answers
+// it: those within reach of the pointer grow longer and brighter and take on
+// the colour of the project beneath them, with a smooth falloff, eased over
+// ~100 ms. At rest everything keeps the bar's sky blue.
 
 const GAP_SHARE = 0.17; // ruler height above the cards, as a share of a card's height
 const MIN_GAP = 22;
@@ -14,6 +19,21 @@ const TICK_SPACING = 10; // px between graduations
 const MINOR_TICK = 4;
 const CARD_TICK = 9;
 const STEP = 6; // px between samples along the bent line
+const SKY = [175, 210, 230];
+const PROXIMITY_RADIUS = 100; // px along the bar within which the cursor reaches a mark
+const SMOOTHING = 100; // ms
+const MINOR_GROW = 1.5; // a mark at full proximity is this much longer again
+const CARD_GROW = 0.7;
+const falloff = p => p * p * (3 - 2 * p); // LineSidebar's "smooth" curve
+
+const rgb = hex => {
+  const v = parseInt(String(hex || '').replace('#', ''), 16);
+  return Number.isNaN(v) ? SKY : [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+};
+const mixInk = (to, t, alpha) => {
+  const c = SKY.map((a, i) => Math.round(a + (to[i] - a) * t));
+  return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha.toFixed(3)})`;
+};
 
 const smoothstep = (a, b, v) => {
   const t = Math.min(Math.max((v - a) / (b - a), 0), 1);
@@ -80,16 +100,20 @@ const Reel = ({ digit }) => (
   </span>
 );
 
-const Timeline = forwardRef(function Timeline({ labels }, ref) {
+const Timeline = forwardRef(function Timeline({ labels, accents = [] }, ref) {
   const canvasRef = useRef(null);
   const markRef = useRef(null);
   const frameRef = useRef(null);
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
+  const yearRef = useRef(null);
+  const colorsRef = useRef([]);
+  colorsRef.current = accents.map(rgb);
+  // the pointer's reach, eased: where it is along the bar and how present it is
+  const motion = useRef({ x: 0, aimX: 0, on: 0, aimOn: 0, raf: 0, last: 0 });
 
-  const draw = useCallback(
+  const paint = useCallback(
     f => {
-      frameRef.current = f;
       const canvas = canvasRef.current;
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -117,6 +141,24 @@ const Timeline = forwardRef(function Timeline({ labels }, ref) {
         return 1 - smoothstep(0.55, 1, d);
       };
       const ink = 'rgba(175, 210, 230, ALPHA)';
+      const mo = motion.current;
+      const colors = colorsRef.current;
+      const near = x => mo.on * falloff(Math.max(0, 1 - Math.abs(x - mo.x) / PROXIMITY_RADIUS));
+      const cardX = [];
+      for (let i = 0; i < f.centers.length; i++) cardX[i] = cx + wrap(f.centers[i] - f.pos, f.loop);
+      // the project a point of the bar sits over: the nearest card centre
+      const owner = x => {
+        let best = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < cardX.length; i++) {
+          const d = Math.abs(wrap(x - cardX[i], f.loop));
+          if (d < bestDist) {
+            bestDist = d;
+            best = i;
+          }
+        }
+        return best;
+      };
 
       // the line itself, bent through the lens
       ctx.lineWidth = 1;
@@ -131,11 +173,11 @@ const Timeline = forwardRef(function Timeline({ labels }, ref) {
       }
 
       // graduations that travel with the cards, like a dial being turned
-      const tick = (x, len, alpha) => {
+      const tick = (x, len, alpha, color = SKY, effect = 0) => {
         if (x < -20 || x > f.width + 20) return;
         const [ax, ay] = bend(x, y0, f);
         const [bx, by] = bend(x, y0 + len, f);
-        ctx.strokeStyle = ink.replace('ALPHA', (alpha * fade(x)).toFixed(3));
+        ctx.strokeStyle = mixInk(color, effect, alpha * fade(x));
         ctx.beginPath();
         ctx.moveTo(ax, ay);
         ctx.lineTo(bx, by);
@@ -143,20 +185,28 @@ const Timeline = forwardRef(function Timeline({ labels }, ref) {
       };
       const phase = ((f.pos % TICK_SPACING) + TICK_SPACING) % TICK_SPACING;
       for (let x = cx - phase - Math.ceil(cx / TICK_SPACING + 2) * TICK_SPACING; x < f.width + 20; x += TICK_SPACING) {
-        tick(x, MINOR_TICK, 0.3);
+        const e = near(x);
+        if (e < 0.002) tick(x, MINOR_TICK, 0.3);
+        else tick(x, MINOR_TICK * (1 + e * MINOR_GROW), 0.3 + e * 0.6, colors[owner(x)] || SKY, e);
       }
       for (let i = 0; i < f.centers.length; i++) {
-        const rel = wrap(f.centers[i] - f.pos, f.loop);
-        for (let k = -2; k <= 2; k++) tick(cx + rel + k * f.loop, CARD_TICK, 0.75);
+        for (let k = -2; k <= 2; k++) {
+          const x = cardX[i] + k * f.loop;
+          const e = near(x);
+          tick(x, CARD_TICK * (1 + e * CARD_GROW), 0.75 + e * 0.25, colors[i] || SKY, e);
+        }
       }
 
       // the fixed centre mark, and the year above it
-      ctx.strokeStyle = ink.replace('ALPHA', '0.9');
+      const centre = near(cx);
+      const centreColor = colors[indexRef.current] || SKY;
+      ctx.strokeStyle = mixInk(centreColor, centre, 0.9);
       ctx.beginPath();
       ctx.moveTo(cx, y0 - 16);
       ctx.lineTo(cx, y0 + CARD_TICK + 6);
       ctx.stroke();
       if (markRef.current) markRef.current.style.top = `${y0 - 18}px`;
+      if (yearRef.current) yearRef.current.style.color = centre > 0.002 ? mixInk(centreColor, centre, 1) : '';
 
       // the card nearest the centre names the date
       let best = 0;
@@ -176,6 +226,76 @@ const Timeline = forwardRef(function Timeline({ labels }, ref) {
     []
   );
 
+  // one loop eases the pointer's reach toward its aim, frame-rate
+  // independent, and redraws the last carousel frame meanwhile
+  const step = useCallback(
+    now => {
+      const mo = motion.current;
+      const dt = Math.min((now - mo.last) / 1000, 0.05);
+      mo.last = now;
+      const k = 1 - Math.exp(-dt / (SMOOTHING / 1000));
+      let moving = false;
+      const ease = (value, aim) => {
+        const next = value + (aim - value) * k;
+        if (Math.abs(aim - next) < 0.0015) return aim;
+        moving = true;
+        return next;
+      };
+      mo.on = ease(mo.on, mo.aimOn);
+      mo.x = mo.on < 0.002 ? mo.aimX : mo.x + (mo.aimX - mo.x) * k;
+      if (Math.abs(mo.aimX - mo.x) > 0.5) moving = true;
+      if (frameRef.current) paint(frameRef.current);
+      mo.raf = moving ? requestAnimationFrame(step) : 0;
+    },
+    [paint]
+  );
+
+  const settle = useCallback(() => {
+    const mo = motion.current;
+    if (mo.raf) return;
+    mo.last = performance.now();
+    mo.raf = requestAnimationFrame(step);
+  }, [step]);
+
+  const draw = useCallback(
+    f => {
+      frameRef.current = f;
+      paint(f);
+    },
+    [paint]
+  );
+
+  // the cursor's reach: only while it is over the carousel's stage
+  useEffect(() => {
+    const mo = motion.current;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const onMove = e => {
+      const box = canvasRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      mo.aimX = e.clientX - box.left;
+      mo.aimOn = inside && !reduced ? 1 : 0;
+      settle();
+    };
+    const onLeave = e => {
+      if (e.type === 'pointerup' && e.pointerType === 'mouse') return;
+      mo.aimOn = 0;
+      settle();
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onLeave);
+    window.addEventListener('pointercancel', onLeave);
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    return () => {
+      cancelAnimationFrame(mo.raf);
+      mo.raf = 0;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onLeave);
+      window.removeEventListener('pointercancel', onLeave);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+    };
+  }, [settle]);
+
   useImperativeHandle(ref, () => ({ draw }), [draw]);
 
   // a resize redraws the last frame at the new size until the carousel
@@ -192,7 +312,7 @@ const Timeline = forwardRef(function Timeline({ labels }, ref) {
     <div className="timeline" aria-hidden="true">
       <canvas ref={canvasRef} className="timeline-canvas" />
       <div ref={markRef} className="timeline-mark">
-        <span className="timeline-year">
+        <span ref={yearRef} className="timeline-year">
           {label.split('').map((ch, i) =>
             /\d/.test(ch) ? <Reel key={i} digit={ch} /> : (
               <span key={i} className="timeline-sep">

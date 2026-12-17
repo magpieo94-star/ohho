@@ -178,7 +178,7 @@ export default function Home({ inert }) {
               onFrame={onFrame}
             />
           )}
-          {items && <Timeline ref={timelineRef} labels={cards.map(c => c.date)} />}
+          {items && <Timeline ref={timelineRef} labels={cards.map(c => c.date)} accents={cards.map(c => c.accent)} />}
         </div>
       </section>
 
