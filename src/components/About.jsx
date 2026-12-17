@@ -1,4 +1,18 @@
+import { useRef } from 'react';
+import VariableProximity from './VariableProximity';
 import { ABOUT_INTRO, EDUCATION, EXPERIENCE, CLIENTS, RIGHTS_NOTICE } from '../data/site';
+
+// The intro's letters thicken as the cursor passes over them; with no cursor
+// near, a slow wave of weight drifts through the text instead. At rest they
+// keep the page's usual weight, so the mood stays as it was.
+const PROXIMITY = {
+  fromFontVariationSettings: "'wght' 500",
+  toFontVariationSettings: "'wght' 760",
+  radius: 80,
+  falloff: 'gaussian',
+  smoothing: 0.3,
+  idleWave: true
+};
 
 function Entries({ title, list }) {
   return (
@@ -18,14 +32,15 @@ function Entries({ title, list }) {
 }
 
 export default function About() {
+  const introRef = useRef(null);
   return (
     <article className="page about">
-      <header className="page-hero">
+      <header className="page-hero" ref={introRef}>
         <p className="about-lead about-lead-ko" lang="ko">
-          {ABOUT_INTRO.ko}
+          <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
         </p>
         <p className="about-lead" lang="en">
-          {ABOUT_INTRO.en}
+          <VariableProximity label={ABOUT_INTRO.en} containerRef={introRef} {...PROXIMITY} />
         </p>
       </header>
 

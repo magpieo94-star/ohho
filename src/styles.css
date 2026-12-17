@@ -538,6 +538,8 @@ button {
 .about-lead-ko {
   margin-top: 10px;
   word-break: keep-all;
+  /* a variable Korean face, so the intro's weight can move (see About.jsx) */
+  font-family: 'Inter', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 .about-cv {
