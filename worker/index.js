@@ -20,7 +20,8 @@ const FB_GRAPH = 'https://graph.facebook.com/v24.0';
 const isInstagramToken = token => token.startsWith('IG');
 const FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
 const POSTS = 30;
-const FEED_TTL = 10 * 60; // after this a cached feed is refreshed in the background
+const FEED_TTL = 3 * 60; // after this a cached feed is fetched again
+const REFRESH_WAIT_MS = 1500; // how long a visitor waits on that fetch before getting the cached copy
 const STALE_TTL = 7 * 24 * 60 * 60; // how long a cached feed is kept at all
 const IMAGE_TTL = 24 * 60 * 60;
 const FEED_KEY = 'https://ohho.space/__instagram/feed-v2';
@@ -66,9 +67,10 @@ async function fetchPosts(env) {
 }
 
 // The feed is kept in this data centre's cache for a week. Within FEED_TTL it
-// is served as is; after that it is still served at once while a fresh copy
-// is fetched in the background, so visitors only ever wait on Instagram in a
-// data centre that has never fetched the feed.
+// is served as is. After that Instagram is asked again: a quick answer is
+// served (so a new post shows within minutes of being posted), a slow one is
+// left to finish in the background while the cached copy is served. Visitors
+// only ever wait the full fetch in a data centre that has never fetched it.
 async function readCached() {
   const hit = await caches.default.match(FEED_KEY);
   return hit ? hit.json() : null;
@@ -90,10 +92,14 @@ async function fetchAndStore(env, ctx) {
 async function getPosts(env, ctx) {
   const cached = await readCached();
   if (cached && Array.isArray(cached.posts)) {
-    if (Date.now() - cached.fetchedAt > FEED_TTL * 1000) {
-      ctx.waitUntil(fetchAndStore(env, ctx).catch(err => console.error('instagram feed refresh', err)));
-    }
-    return cached.posts;
+    if (Date.now() - cached.fetchedAt <= FEED_TTL * 1000) return cached.posts;
+    const refresh = fetchAndStore(env, ctx).catch(err => {
+      console.error('instagram feed refresh', err);
+      return null;
+    });
+    ctx.waitUntil(refresh);
+    const timeout = new Promise(resolve => setTimeout(() => resolve(null), REFRESH_WAIT_MS));
+    return (await Promise.race([refresh, timeout])) || cached.posts;
   }
   try {
     return await fetchAndStore(env, ctx);
@@ -114,7 +120,7 @@ async function feed(env, ctx) {
     caption,
     timestamp
   }));
-  return json({ items }, 200, 120);
+  return json({ items }, 200, 60);
 }
 
 async function media(id, request, env, ctx) {

@@ -14,9 +14,11 @@ const TAP_SLOP_PX = 10;
 const CARD_SHARE_OF_SCREEN = (1 / 3) * 0.8;
 // the newest Instagram posts that join the carousel after the projects
 const INSTAGRAM_CARDS = 2;
-// how long a first-time visitor's carousel waits for the Instagram feed
-// before starting without it (returning visitors start at once, see below)
+// how long the carousel waits for the Instagram feed: a first visit before
+// falling back to the cover card, a return visit before using the posts it
+// remembers from last time
 const FEED_WAIT_MS = 6000;
+const RETURN_WAIT_MS = 1500;
 
 // The carousel's cards: a few photographs per project, then the latest AI
 // visuals from Instagram (or a single cover card when the feed is unavailable).
@@ -69,29 +71,25 @@ export default function Home({ inert }) {
   }, []);
 
   // The carousel restarts whenever its list of images changes, so the list is
-  // settled once. A returning visitor starts at once with the posts seen last
-  // time (a newer feed shows on the next visit); a first visit waits for the
-  // feed, and only falls back to the cover card if it fails or takes too long.
-  const [items, setItems] = useState(() => {
-    const remembered = rememberedInstagram();
-    return remembered.length ? buildCards(remembered) : null;
-  });
+  // settled once, from the freshest feed that arrives in time. A returning
+  // visitor waits briefly for it and otherwise starts with the posts seen
+  // last time; a first visit waits longer, and only falls back to the cover
+  // card if the feed fails or takes too long.
+  const [items, setItems] = useState(null);
   useEffect(() => {
-    if (items) return undefined;
+    const remembered = rememberedInstagram();
     let settled = false;
     const settle = posts => {
       if (settled) return;
       settled = true;
-      setItems(buildCards(posts));
+      setItems(buildCards(posts.length ? posts : remembered));
     };
-    const timer = setTimeout(() => settle([]), FEED_WAIT_MS);
+    const timer = setTimeout(() => settle([]), remembered.length ? RETURN_WAIT_MS : FEED_WAIT_MS);
     loadInstagram().then(settle);
     return () => {
       settled = true;
       clearTimeout(timer);
     };
-    // runs once: `items` only matters for the first render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const cards = items || [];
 

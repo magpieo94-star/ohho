@@ -45,7 +45,7 @@ export default function App() {
       </Sheet>
 
       <Sheet open={route.view === 'ai'} onClose={closeSheet} label="AI Visuals" tone="white">
-        <AiVisuals />
+        <AiVisuals active={route.view === 'ai'} />
       </Sheet>
 
       <Sheet open={route.view === 'about'} onClose={closeSheet} label="About">

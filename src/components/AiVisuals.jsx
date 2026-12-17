@@ -5,16 +5,19 @@ import { ACCENTS } from '../accent';
 
 export const AI_ACCENT = ACCENTS[1];
 
-export default function AiVisuals() {
+export default function AiVisuals({ active }) {
   const [items, setItems] = useState(null);
 
+  // the grid's pictures load the first time the page is opened, not with
+  // the home page behind it
   useEffect(() => {
+    if (!active || items) return undefined;
     let alive = true;
     loadInstagram().then(list => alive && setItems(list));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [active, items]);
 
   return (
     <article className="case ai" style={{ '--accent': AI_ACCENT }}>
