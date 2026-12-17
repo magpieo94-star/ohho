@@ -34,6 +34,7 @@ function buildCards(posts) {
     const p = PROJECTS[shot.project];
     return {
       src: shot.src,
+      video: shot.video,
       alt: shot.alt,
       title: p.name,
       subtitle: p.kind,
@@ -165,6 +166,7 @@ export default function Home({ inert }) {
           {items && (
             <FlexCarousel
               items={items}
+              paused={inert}
               preset="liquid"
               intro="rise"
               cardHeight={cardHeight}

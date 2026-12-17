@@ -1,23 +1,39 @@
+import { useEffect, useRef } from 'react';
 import { PROJECTS } from '../data/projects';
 import { RIGHTS_NOTICE } from '../data/site';
 import { accentFor } from '../accent';
 
 const asset = src => src.replace(/^\//, '');
 
-function Media({ item, onZoom }) {
-  if (item.video) {
-    return (
-      <video
-        poster={asset(item.poster)}
-        controls
-        preload="metadata"
-        playsInline
-        style={item.ar ? { aspectRatio: item.ar } : undefined}
-      >
-        <source src={asset(item.src)} type="video/mp4" />
-      </video>
-    );
-  }
+// Films play by themselves, muted and looping, while their page is open, and
+// stop when it closes; the controls stay for sound and scrubbing.
+function Film({ item, active }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (active && !still) video.play().catch(() => {});
+    else video.pause();
+  }, [active, item.src]);
+  return (
+    <video
+      ref={ref}
+      poster={asset(item.poster)}
+      controls
+      muted
+      loop
+      preload={active ? 'auto' : 'none'}
+      playsInline
+      style={item.ar ? { aspectRatio: item.ar } : undefined}
+    >
+      <source src={asset(item.src)} type="video/mp4" />
+    </video>
+  );
+}
+
+function Media({ item, onZoom, active }) {
+  if (item.video) return <Film item={item} active={active} />;
   return (
     <button type="button" className="case-zoom" onClick={() => onZoom(asset(item.src))} aria-label="Enlarge image">
       <img src={asset(item.src)} alt="" loading="lazy" decoding="async" />
@@ -25,7 +41,7 @@ function Media({ item, onZoom }) {
   );
 }
 
-export default function CaseStudy({ index, onZoom }) {
+export default function CaseStudy({ index, onZoom, active = false }) {
   const p = PROJECTS[index];
   const next = PROJECTS[(index + 1) % PROJECTS.length];
 
@@ -64,7 +80,7 @@ export default function CaseStudy({ index, onZoom }) {
                 <div className={`case-row${row.length > 1 ? ' is-multi' : ''}`} key={ri}>
                   {row.map((item, ii) => (
                     <figure className="case-figure" key={ii} style={item.ar ? { flexGrow: item.ar } : undefined}>
-                      <Media item={item} onZoom={onZoom} />
+                      <Media item={item} onZoom={onZoom} active={active} />
                       {item.tag && <figcaption>{item.tag}</figcaption>}
                     </figure>
                   ))}

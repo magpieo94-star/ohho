@@ -283,6 +283,7 @@ const FlexCarousel = ({
   onChange,
   onSelect,
   onFrame,
+  paused = false,
   className = '',
   style
 }) => {
@@ -324,7 +325,8 @@ const FlexCarousel = ({
       focusOnClick,
       autoplay,
       interval,
-      captureWheel
+      captureWheel,
+      paused
     };
     engineRef.current?.wake();
   });
@@ -461,6 +463,68 @@ const FlexCarousel = ({
     const focus = { index: -1, pending: -1, t: 0, v: 0, target: 0 };
     let instances = [];
 
+    // An item with a `video` shows its image first, then plays the clip in its
+    // place: muted and looping, and only while its card is on screen, the
+    // carousel is visible and not paused. Each new video frame redraws once.
+    const frameCallbacks = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+
+    const dropVideo = slot => {
+      const video = slot.video;
+      if (!video) return;
+      slot.video = null;
+      slot.videoLive = false;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    };
+
+    const makeVideo = slot => {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('muted', '');
+      video.preload = 'auto';
+      video.crossOrigin = 'anonymous';
+      const onFrame = () => {
+        if (!alive || slot.video !== video) return;
+        if (video.readyState >= 2 && video.videoWidth) {
+          if (slot.texture.image !== video) {
+            slot.texture.image = video;
+            slot.image = [video.videoWidth, video.videoHeight];
+          }
+          slot.texture.needsUpdate = true;
+          slot.videoLive = true;
+          dirty = true;
+          start();
+        }
+        if (frameCallbacks) video.requestVideoFrameCallback(onFrame);
+      };
+      if (frameCallbacks) video.requestVideoFrameCallback(onFrame);
+      else video.addEventListener('playing', onFrame);
+      video.src = slot.item.video;
+      slot.video = video;
+      return video;
+    };
+
+    let onScreen = new Set();
+    const syncVideos = () => {
+      const s = settingsRef.current;
+      const play = visible && !document.hidden && !(s && s.paused) && !reducedMotion;
+      slots.forEach((slot, i) => {
+        if (!slot.item.video || !slot.loaded) return;
+        const want = play && onScreen.has(i);
+        if (want) {
+          const video = slot.video || makeVideo(slot);
+          if (video.paused) video.play().catch(() => {});
+        } else if (slot.video && !slot.video.paused) {
+          slot.video.pause();
+        }
+      });
+    };
+
     const loadSlot = (item, index) => {
       const texture = new Texture(gl, {
         generateMipmaps: true,
@@ -478,6 +542,8 @@ const FlexCarousel = ({
         ready: 0,
         color: [0.5, 0.5, 0.5],
         image: [1, 1],
+        video: null,
+        videoLive: false,
         dispose: () => {}
       };
       const image = new Image();
@@ -522,6 +588,7 @@ const FlexCarousel = ({
       slot.dispose = () => {
         image.onload = null;
         image.onerror = null;
+        dropVideo(slot);
         gl.deleteTexture(texture.texture);
       };
       return slot;
@@ -955,6 +1022,7 @@ const FlexCarousel = ({
         renderer.bindFramebuffer();
         target.texture.bind();
         gl.generateMipmap(gl.TEXTURE_2D);
+        onScreen = new Set(draws.map(draw => draw.i));
 
         lensUniforms.uResolution.value = [width, height];
         lensUniforms.uDpr.value = dpr;
@@ -1016,6 +1084,15 @@ const FlexCarousel = ({
         else container.removeAttribute('data-hover');
       }
 
+      syncVideos();
+      if (!frameCallbacks) {
+        slots.forEach(slot => {
+          if (slot.videoLive && slot.video && !slot.video.paused) {
+            slot.texture.needsUpdate = true;
+            dirty = true;
+          }
+        });
+      }
       if (visible && (animating || waiting || dirty || pointer.down)) raf = requestAnimationFrame(frame);
     };
 
@@ -1215,6 +1292,7 @@ const FlexCarousel = ({
       hasFocus = false;
     };
     const onVisibility = () => {
+      syncVideos();
       if (!document.hidden) start();
     };
 
@@ -1233,6 +1311,7 @@ const FlexCarousel = ({
     resizeObserver.observe(container);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      syncVideos();
       start();
     });
     intersectionObserver.observe(container);

@@ -123,6 +123,8 @@ export const AI_VISUALS = {
 // `date` overrides the project's own date for a shot taken at a later
 // leg of the same project.
 const shot = (project, src, alt, date) => ({ project, src: `images/${src}`, alt, date });
+// a card that shows its still first, then plays a short muted loop in place
+const clip = (project, src, video, alt, date) => ({ ...shot(project, src, alt, date), video: `images/${video}` });
 
 export const CAROUSEL = [
   shot(0, 'p0/08.jpg', 'Vertuo Double Espresso Bar counter in a department store'),
@@ -135,7 +137,7 @@ export const CAROUSEL = [
   shot(3, 'p3/05.jpg', 'LIMIT ZERO BREAKERS booth under an overhead LED sky at Tokyo Game Show'),
   shot(3, 'p3/16.jpg', 'Erika prize wheel at the AGF village booth', '2025.12'),
   shot(3, 'p3/13.jpg', 'Stage event crowd at the AGF booth', '2025.12'),
-  shot(4, 'p4/01-poster.jpg', 'Killers’ Shopping Mall container facade on Gangnam-daero'),
+  clip(4, 'p4/01-poster.jpg', 'p4/01-loop.mp4', 'Killers’ Shopping Mall container facade on Gangnam-daero'),
   shot(4, 'p4/05.jpg', 'Red-lit weapons shop counter inside the pop-up'),
   shot(4, 'p4/02.jpg', 'Facade in its street context among out-of-home ads')
 ];
