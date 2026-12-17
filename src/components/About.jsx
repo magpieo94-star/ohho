@@ -3,7 +3,7 @@ import VariableProximity from './VariableProximity';
 import { ABOUT_INTRO, EDUCATION, EXPERIENCE, CLIENTS, RIGHTS_NOTICE } from '../data/site';
 
 // The intro is set like a type poster: big, bold, tightly leaded lines, flush
-// right. They grow heavier still as the cursor passes over them; with no
+// left. They grow heavier still as the cursor passes over them; with no
 // cursor near, a slow wave of weight drifts through the text instead.
 const PROXIMITY = {
   fromFontVariationSettings: "'wght' 650",
@@ -40,7 +40,7 @@ export default function About() {
           <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
         </p>
         <p className="about-lead about-lead-en" lang="en">
-          <VariableProximity label={ABOUT_INTRO.en} containerRef={introRef} {...PROXIMITY} />
+          <VariableProximity label={ABOUT_INTRO.en.replace(' —', '\u00a0—')} containerRef={introRef} {...PROXIMITY} />
         </p>
       </header>
 
