@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import FlexCarousel from './FlexCarousel';
 import Header from './Header';
+import Timeline from './Timeline';
 import { PROJECTS } from '../data/projects';
 import { AI_VISUALS, CAROUSEL } from '../data/site';
 import { go } from '../useHashRoute';
@@ -20,6 +21,11 @@ const INSTAGRAM_CARDS = 2;
 const FEED_WAIT_MS = 6000;
 const RETURN_WAIT_MS = 1500;
 
+const postYear = post => {
+  const d = post.timestamp ? new Date(post.timestamp) : null;
+  return String(d && !Number.isNaN(d.getTime()) ? d.getFullYear() : new Date().getFullYear());
+};
+
 // The carousel's cards: a few photographs per project, then the latest AI
 // visuals from Instagram (or a single cover card when the feed is unavailable).
 function buildCards(posts) {
@@ -31,13 +37,19 @@ function buildCards(posts) {
       title: p.name,
       subtitle: [p.kind, p.year].filter(Boolean).join(' · '),
       route: `work-${p.slug}`,
-      accent: accentFor(shot.project)
+      accent: accentFor(shot.project),
+      year: p.year
     };
   });
   const ai = { title: AI_VISUALS.title, subtitle: AI_VISUALS.kind, route: 'ai-visuals', accent: AI_ACCENT };
   const visuals = posts.length
-    ? posts.slice(0, INSTAGRAM_CARDS).map(post => ({ ...ai, src: post.image, alt: 'AI visual from Instagram' }))
-    : [{ ...ai, src: AI_VISUALS.cover, alt: 'AI Visuals' }];
+    ? posts.slice(0, INSTAGRAM_CARDS).map(post => ({
+        ...ai,
+        src: post.image,
+        alt: 'AI visual from Instagram',
+        year: postYear(post)
+      }))
+    : [{ ...ai, src: AI_VISUALS.cover, alt: 'AI Visuals', year: String(new Date().getFullYear()) }];
   return [...projects, ...visuals];
 }
 
@@ -92,6 +104,8 @@ export default function Home({ inert }) {
     };
   }, []);
   const cards = items || [];
+  const timelineRef = useRef(null);
+  const onFrame = useCallback(frame => timelineRef.current?.draw(frame), []);
 
   const onChange = useCallback(index => {
     activeRef.current = index;
@@ -158,8 +172,10 @@ export default function Home({ inert }) {
               focusOnClick
               captions
               onChange={onChange}
+              onFrame={onFrame}
             />
           )}
+          {items && <Timeline ref={timelineRef} labels={cards.map(c => c.year)} />}
         </div>
       </section>
 

@@ -282,6 +282,7 @@ const FlexCarousel = ({
   captureWheel = true,
   onChange,
   onSelect,
+  onFrame,
   className = '',
   style
 }) => {
@@ -289,7 +290,7 @@ const FlexCarousel = ({
   const settingsRef = useRef(null);
   const itemsRef = useRef(items);
   const engineRef = useRef(null);
-  const callbacksRef = useRef({ onChange, onSelect });
+  const callbacksRef = useRef({ onChange, onSelect, onFrame });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -302,7 +303,7 @@ const FlexCarousel = ({
 
   useEffect(() => {
     itemsRef.current = list;
-    callbacksRef.current = { onChange, onSelect };
+    callbacksRef.current = { onChange, onSelect, onFrame };
     settingsRef.current = {
       intro,
       cardHeight,
@@ -972,6 +973,33 @@ const FlexCarousel = ({
         lensUniforms.uStrength.value = effects.strength * (1 - focusEase);
         lensUniforms.uSceneAlpha.value = effects.sceneAlpha;
         renderer.render({ scene: lensMesh });
+        // ohho: hand each drawn frame's scroll and lens state to the page, so
+        // overlays (the year bar) can move and bend exactly with the cards
+        callbacksRef.current.onFrame?.({
+          width,
+          height,
+          pos,
+          centers: m.centers,
+          loop: m.loop,
+          cardH,
+          homeY,
+          introDone: introState.done,
+          intro: effects.strength,
+          focus: focusEase,
+          lens: {
+            x: lensX,
+            y: lens.y,
+            halfW: Math.max(halfW, 1),
+            halfH: Math.max(halfH, 1),
+            angle: lensUniforms.uAngle.value,
+            exponent: lensUniforms.uExponent.value,
+            inner,
+            outer: inner * 1.6,
+            flow: lensUniforms.uFlow.value,
+            curl: lensUniforms.uCurl.value,
+            strength: lensUniforms.uStrength.value
+          }
+        });
       }
 
       let nextHover = '';
