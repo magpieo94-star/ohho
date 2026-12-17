@@ -2,12 +2,12 @@ import { useRef } from 'react';
 import VariableProximity from './VariableProximity';
 import { ABOUT_INTRO, EDUCATION, EXPERIENCE, CLIENTS, RIGHTS_NOTICE } from '../data/site';
 
-// The intro is set like a type poster: hairline letters, numbered like an
-// index. They thicken as the cursor passes over them; with no cursor near, a
-// slow wave of weight drifts through the text instead.
+// The intro is set like a type poster: big, bold, tightly leaded lines, flush
+// right. They grow heavier still as the cursor passes over them; with no
+// cursor near, a slow wave of weight drifts through the text instead.
 const PROXIMITY = {
-  fromFontVariationSettings: "'wght' 100",
-  toFontVariationSettings: "'wght' 420",
+  fromFontVariationSettings: "'wght' 650",
+  toFontVariationSettings: "'wght' 900",
   radius: 80,
   falloff: 'gaussian',
   smoothing: 0.3,
@@ -36,18 +36,12 @@ export default function About() {
   return (
     <article className="page about">
       <header className="page-hero about-hero" ref={introRef}>
-        <div className="about-line">
-          <span className="about-num" aria-hidden="true">①</span>
-          <p className="about-lead about-lead-ko" lang="ko">
-            <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
-          </p>
-        </div>
-        <div className="about-line">
-          <span className="about-num" aria-hidden="true">②</span>
-          <p className="about-lead about-lead-en" lang="en">
-            <VariableProximity label={ABOUT_INTRO.en} containerRef={introRef} {...PROXIMITY} />
-          </p>
-        </div>
+        <p className="about-lead about-lead-ko" lang="ko">
+          <VariableProximity label={ABOUT_INTRO.ko} containerRef={introRef} {...PROXIMITY} />
+        </p>
+        <p className="about-lead about-lead-en" lang="en">
+          <VariableProximity label={ABOUT_INTRO.en} containerRef={introRef} {...PROXIMITY} />
+        </p>
       </header>
 
       <div className="about-cv">

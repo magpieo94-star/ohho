@@ -405,7 +405,9 @@ const VariableProximity = forwardRef((props, ref) => {
                 </span>
               );
             })}
-            {wordIndex < words.length - 1 && <span style={{ display: 'inline-block' }}>&nbsp;</span>}
+            {wordIndex < words.length - 1 && !breakSet.has(wordIndex + 1) && (
+              <span style={{ display: 'inline-block' }}>&nbsp;</span>
+            )}
           </span>
         </Fragment>
       ))}
