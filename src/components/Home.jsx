@@ -39,7 +39,7 @@ function buildCards(posts) {
       subtitle: p.kind,
       route: `work-${p.slug}`,
       accent: accentFor(shot.project),
-      date: p.date || p.year
+      date: shot.date || p.date || p.year
     };
   });
   const ai = { title: AI_VISUALS.title, subtitle: AI_VISUALS.kind, route: 'ai-visuals', accent: AI_ACCENT };
