@@ -1048,6 +1048,7 @@ const FlexCarousel = ({
           height,
           pos,
           centers: m.centers,
+          widths: m.widths,
           loop: m.loop,
           cardH,
           homeY,
