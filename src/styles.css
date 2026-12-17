@@ -529,7 +529,17 @@ button {
    flush left */
 .about-hero {
   text-align: left;
-  padding-bottom: clamp(56px, 10vh, 112px);
+  padding-bottom: clamp(104px, 20vh, 220px);
+}
+
+/* the rest of the page speaks in the same face at a regular weight */
+.about {
+  font-family: 'Inter Tight', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-weight: 400;
+}
+
+.about .label {
+  font-weight: 400;
 }
 
 .about-lead {
