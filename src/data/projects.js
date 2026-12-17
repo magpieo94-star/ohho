@@ -2,10 +2,13 @@
 // `name` + `kind` together form the original list title, e.g.
 // "Nespresso Vertuo — Pop-up Store".
 
+// `date` (year.month) is when each project opened, as its overview states;
+// the home page's year bar shows it.
 export const PROJECTS = [
   {
     "num": "01",
     "slug": "nespresso-vertuo",
+    "date": "2024.04",
     "name": "Nespresso Vertuo",
     "kind": "Pop-up Store",
     "year": "2024",
@@ -104,6 +107,7 @@ export const PROJECTS = [
   {
     "num": "02",
     "slug": "arcane-season-2",
+    "date": "2024.11",
     "name": "Arcane Season 2",
     "kind": "Pop-up Store",
     "year": "2024",
@@ -249,6 +253,7 @@ export const PROJECTS = [
   {
     "num": "03",
     "slug": "tft-set-15",
+    "date": "2025.07",
     "name": "TFT Set 15",
     "kind": "Pop-up Store",
     "year": "2025",
@@ -398,6 +403,7 @@ export const PROJECTS = [
   {
     "num": "04",
     "slug": "limit-zero-breakers",
+    "date": "2025.09",
     "name": "LIMIT ZERO BREAKERS",
     "kind": "TGS 2025, AGF 2025",
     "year": "2025",
@@ -547,6 +553,7 @@ export const PROJECTS = [
   {
     "num": "05",
     "slug": "killers-shopping-mall-2",
+    "date": "2026.07",
     "name": "Killers’ Shopping Mall Season 2",
     "kind": "Pop-up Store",
     "year": "2026",

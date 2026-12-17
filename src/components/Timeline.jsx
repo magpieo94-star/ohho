@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 
 // The year bar above the carousel: a thin ruler that runs over the cards,
 // with graduations that slide past as the carousel turns, like a dial, and
-// the year of the centre card rolling into place above the fixed centre mark.
+// the date (year.month) of the centre card rolling into place above the fixed centre mark.
 //
 // The carousel bends its picture through a lens; the ruler is drawn through
 // the same lens maths (mirrored from FlexCarousel's lens shader), so it curves
@@ -158,7 +158,7 @@ const Timeline = forwardRef(function Timeline({ labels }, ref) {
       ctx.stroke();
       if (markRef.current) markRef.current.style.top = `${y0 - 18}px`;
 
-      // the card nearest the centre names the year
+      // the card nearest the centre names the date
       let best = 0;
       let bestDist = Infinity;
       for (let i = 0; i < f.centers.length; i++) {

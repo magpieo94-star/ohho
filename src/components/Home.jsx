@@ -21,9 +21,10 @@ const INSTAGRAM_CARDS = 2;
 const FEED_WAIT_MS = 6000;
 const RETURN_WAIT_MS = 1500;
 
-const postYear = post => {
+const yearMonth = d => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+const postDate = post => {
   const d = post.timestamp ? new Date(post.timestamp) : null;
-  return String(d && !Number.isNaN(d.getTime()) ? d.getFullYear() : new Date().getFullYear());
+  return yearMonth(d && !Number.isNaN(d.getTime()) ? d : new Date());
 };
 
 // The carousel's cards: a few photographs per project, then the latest AI
@@ -35,10 +36,10 @@ function buildCards(posts) {
       src: shot.src,
       alt: shot.alt,
       title: p.name,
-      subtitle: [p.kind, p.year].filter(Boolean).join(' · '),
+      subtitle: p.kind,
       route: `work-${p.slug}`,
       accent: accentFor(shot.project),
-      year: p.year
+      date: p.date || p.year
     };
   });
   const ai = { title: AI_VISUALS.title, subtitle: AI_VISUALS.kind, route: 'ai-visuals', accent: AI_ACCENT };
@@ -47,9 +48,9 @@ function buildCards(posts) {
         ...ai,
         src: post.image,
         alt: 'AI visual from Instagram',
-        year: postYear(post)
+        date: postDate(post)
       }))
-    : [{ ...ai, src: AI_VISUALS.cover, alt: 'AI Visuals', year: String(new Date().getFullYear()) }];
+    : [{ ...ai, src: AI_VISUALS.cover, alt: 'AI Visuals', date: yearMonth(new Date()) }];
   return [...projects, ...visuals];
 }
 
@@ -175,7 +176,7 @@ export default function Home({ inert }) {
               onFrame={onFrame}
             />
           )}
-          {items && <Timeline ref={timelineRef} labels={cards.map(c => c.year)} />}
+          {items && <Timeline ref={timelineRef} labels={cards.map(c => c.date)} />}
         </div>
       </section>
 

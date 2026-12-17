@@ -882,7 +882,7 @@ button {
 
 .timeline-year {
   display: inline-flex;
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 300;
   line-height: 1;
   letter-spacing: 0.08em;
@@ -892,8 +892,9 @@ button {
 
 .timeline-digit {
   display: inline-block;
-  height: 1em;
+  height: 1.25em;
   overflow: hidden;
+  clip-path: inset(0);
 }
 
 .timeline-reel {
@@ -903,10 +904,13 @@ button {
 }
 
 .timeline-reel span {
-  height: 1em;
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
 }
 
 .timeline-sep {
+  line-height: 1.25em;
   opacity: 0.6;
 }
 
