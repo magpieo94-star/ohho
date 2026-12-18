@@ -192,11 +192,26 @@ const Timeline = forwardRef(function Timeline({ labels, accents = [] }, ref) {
         ctx.lineTo(bx, by);
         ctx.stroke();
       };
-      const phase = ((f.pos % TICK_SPACING) + TICK_SPACING) % TICK_SPACING;
-      for (let x = cx - phase - Math.ceil(cx / TICK_SPACING + 2) * TICK_SPACING; x < f.width + 20; x += TICK_SPACING) {
+      // the small marks are counted out from each card's own centre, half way
+      // to its neighbours, so whichever card comes to rest in the middle has
+      // its marks fall exactly on the centre mark and symmetric around it
+      const minor = x => {
+        if (x < -20 || x > f.width + 20) return;
         const e = near(x);
         if (e < 0.002) tick(x, MINOR_TICK, 0.3);
         else tick(x, MINOR_TICK * (1 + e * MINOR_GROW), 0.3 + e * 0.6, colorAt(x), e);
+      };
+      for (let i = 0; i < n; i++) {
+        const prev = i > 0 ? f.centers[i - 1] : f.centers[n - 1] - f.loop;
+        const next = i < n - 1 ? f.centers[i + 1] : f.centers[0] + f.loop;
+        const toLeft = n > 1 ? (f.centers[i] - prev) / 2 : f.loop / 2;
+        const toRight = n > 1 ? (next - f.centers[i]) / 2 : f.loop / 2;
+        for (let k = -2; k <= 2; k++) {
+          const c = cardX[i] + k * f.loop;
+          if (c + toRight < -20 || c - toLeft > f.width + 20) continue;
+          for (let d = TICK_SPACING; d < toRight - TICK_SPACING / 2; d += TICK_SPACING) minor(c + d);
+          for (let d = TICK_SPACING; d <= toLeft - TICK_SPACING / 2; d += TICK_SPACING) minor(c - d);
+        }
       }
       for (let i = 0; i < f.centers.length; i++) {
         for (let k = -2; k <= 2; k++) {
