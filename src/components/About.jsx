@@ -2,17 +2,20 @@ import { useRef } from 'react';
 import VariableProximity from './VariableProximity';
 import { ABOUT_INTRO, EDUCATION, EXPERIENCE, CLIENTS, RIGHTS_NOTICE } from '../data/site';
 
-// The intro is set like a type poster: big, bold, tightly leaded lines, flush
-// left. They grow heavier still as the cursor passes over them; with no
+// The intro is set like a type poster: the English in big, bold, tightly
+// leaded lines, flush left, and the Korean beneath it at half the size in a
+// medium weight. Both grow heavier as the cursor passes over them; with no
 // cursor near, a slow wave of weight drifts through the text instead.
 const PROXIMITY = {
-  fromFontVariationSettings: "'wght' 650",
-  toFontVariationSettings: "'wght' 900",
   radius: 80,
   falloff: 'gaussian',
   smoothing: 0.3,
   idleWave: true,
   step: 25
+};
+const WEIGHTS = {
+  en: { fromFontVariationSettings: "'wght' 650", toFontVariationSettings: "'wght' 900" },
+  ko: { fromFontVariationSettings: "'wght' 500", toFontVariationSettings: "'wght' 700" }
 };
 
 function Entries({ title, list }) {
@@ -34,9 +37,9 @@ function Entries({ title, list }) {
 
 // Closed, the sheet still lays its text out; animating it there would cost a
 // layout of the whole page every frame, so the letters only move while open.
-function Lead({ text, active, containerRef }) {
+function Lead({ text, active, containerRef, weights }) {
   if (!active) return text;
-  return <VariableProximity label={text} containerRef={containerRef} {...PROXIMITY} />;
+  return <VariableProximity label={text} containerRef={containerRef} {...PROXIMITY} {...weights} />;
 }
 
 export default function About({ active = false }) {
@@ -44,11 +47,16 @@ export default function About({ active = false }) {
   return (
     <article className="page about">
       <header className="page-hero about-hero" ref={introRef}>
-        <p className="about-lead about-lead-ko" lang="ko">
-          <Lead text={ABOUT_INTRO.ko} active={active} containerRef={introRef} />
-        </p>
         <p className="about-lead about-lead-en" lang="en">
-          <Lead text={ABOUT_INTRO.en.replace(' —', '\u00a0—')} active={active} containerRef={introRef} />
+          <Lead
+            text={ABOUT_INTRO.en.replace(' —', '\u00a0—')}
+            active={active}
+            containerRef={introRef}
+            weights={WEIGHTS.en}
+          />
+        </p>
+        <p className="about-lead about-lead-ko" lang="ko">
+          <Lead text={ABOUT_INTRO.ko} active={active} containerRef={introRef} weights={WEIGHTS.ko} />
         </p>
       </header>
 

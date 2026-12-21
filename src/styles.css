@@ -548,18 +548,20 @@ button {
   font-weight: 650;
 }
 
-.about-lead-ko {
-  font-size: clamp(27px, 4.4vw, 58px);
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-  word-break: keep-all;
-}
-
 .about-lead-en {
-  margin-top: clamp(22px, 3.4vh, 40px);
   font-size: clamp(29px, 5vw, 66px);
   line-height: 1.04;
   letter-spacing: -0.025em;
+}
+
+/* the Korean follows at half the English size, in a medium weight */
+.about-lead-ko {
+  margin-top: clamp(26px, 4vh, 48px);
+  font-size: clamp(14.5px, 2.5vw, 33px);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
 }
 
 .about-cv {
