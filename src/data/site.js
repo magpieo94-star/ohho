@@ -13,7 +13,7 @@ export const ABOUT_INTRO = {
 };
 
 export const EDUCATION = [
-  { org: 'Konkuk University', detail: 'B.F.A. in Interior Design', date: '2020.03–2024.02' },
+  { org: 'Konkuk University', detail: 'B.F.A. in Interior Design', date: '2020–2024' },
   { org: 'Yonsei University', detail: 'M.S. in Spatial Design', date: '2025–2027' }
 ];
 
