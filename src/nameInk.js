@@ -2,7 +2,10 @@
 // words, each drifting on its own waves. They are drawn white and tinted at
 // the end, so their colour can glide through the site's four hues for free.
 //
-// The canvas is handed to LiquidEther as a `layer`: the liquid wears the same
+// Each word is baked to a small canvas once; draw() only says where the words
+// are now, so nothing but numbers has to reach the graphics card each frame.
+//
+// This is handed to LiquidEther as its `layer`: the liquid wears the same
 // colours, the words stir it as they move, its currents bend the letters, and
 // ink bleeds from them into the liquid and is carried off by it (`ink` says how
 // much), more while the words travel and less when they hang.
@@ -71,8 +74,6 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
 
   const build = (w, h) => {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.max(1, Math.round(w * dpr));
-    canvas.height = Math.max(1, Math.round(h * dpr));
     // a narrow screen gets a larger name that wanders less
     const roam = Math.min(1, Math.max(0.45, w / 900));
     let size = SCALE * Math.min(Math.max(w * 0.11, Math.min(w * 0.15, 77)), 130);
@@ -119,6 +120,8 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
       soften(Math.max(1.6, size * 0.022), 0.6);
       return { canvas: c, w: aw, h: ah };
     });
+    layer.sprites = art.map(a => ({ ...a, x: 0, y: 0 }));
+    layer.version += 1;
   };
 
   const colorsAt = () => {
@@ -132,7 +135,10 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
   };
 
   const layer = {
-    canvas,
+    canvas, // only used by paint()
+    sprites: [], // where each word's canvas stands: { canvas, x, y, w, h }
+    version: 0, // goes up when the words are baked anew
+    alpha: 1,
     colors: [rgb(HUES[hue % 4])],
     fluid: 1, // how visible the liquid is
     bend: 1, // how far its currents carry the letters
@@ -204,37 +210,49 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
         trail += (target - trail) * (1 - Math.pow(0.94, ms / 16.7));
       }
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, w, h);
-      if (fly > 0 && enter.rect) {
-        const r = enter.rect;
-        const cx = left + boxW / 2;
-        const cy = top + boxH / 2;
-        const s = lerp(1, r.width / boxW, fly);
-        ctx.translate(lerp(cx, r.left + r.width / 2, fly), lerp(cy, r.top + r.height / 2, fly));
-        ctx.scale(s, s);
-        ctx.translate(-cx, -cy);
-      }
-
-      layer.ink = reduced ? 0 : (0.45 + 0.4 * trail) * alpha;
-      ctx.globalAlpha = alpha;
+      // on the way out the whole line shrinks and slides over to `rect`
+      const cx = left + boxW / 2;
+      const cy = top + boxH / 2;
+      const r = enter?.rect;
+      const scale = r ? lerp(1, r.width / boxW, fly) : 1;
+      const tx = r ? lerp(cx, r.left + r.width / 2, fly) : cx;
+      const ty = r ? lerp(cy, r.top + r.height / 2, fly) : cy;
       art.forEach((a, i) => {
-        ctx.drawImage(a.canvas, left + words[i].x - m + off[i][0], top - m + off[i][1], a.w, a.h);
+        const sprite = layer.sprites[i];
+        sprite.x = tx + (left + words[i].x - m + off[i][0] - cx) * scale;
+        sprite.y = ty + (top - m + off[i][1] - cy) * scale;
+        sprite.w = a.w * scale;
+        sprite.h = a.h * scale;
       });
 
-      // tint the whole name in the colour of the moment
+      layer.alpha = alpha;
+      layer.ink = reduced ? 0 : (0.45 + 0.4 * trail) * alpha;
       const [ink, next] = colorsAt();
-      ctx.globalAlpha = 1;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'source-in';
-      ctx.fillStyle = css(ink);
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
       layer.colors = [rgb(ink), rgb(ink), rgb(next)];
       if (shownColor !== css(ink)) {
         shownColor = css(ink);
         onColor?.(shownColor);
       }
+    },
+
+    // for browsers without WebGL2: the name alone, on its own canvas
+    paint() {
+      if (!layout) return;
+      const width = Math.round(layout.w * dpr);
+      const height = Math.round(layout.h * dpr);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalAlpha = layer.alpha;
+      layer.sprites.forEach(s => ctx.drawImage(s.canvas, s.x * dpr, s.y * dpr, s.w * dpr, s.h * dpr));
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.fillStyle = shownColor;
+      ctx.fillRect(0, 0, width, height);
     }
   };
   return layer;

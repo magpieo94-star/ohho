@@ -1,15 +1,17 @@
 'use client';
 
-// From React Bits (LiquidEther, JS-CSS), with two additions: a `layer`, a
-// canvas that floats in the liquid (its currents bend it and carry off the ink
-// it bleeds, it may stir them and set the colours; see nameInk.js), and `onUnsupported` for no WebGL2.
+// From React Bits (LiquidEther, JS-CSS), with these additions: a `layer`,
+// small canvases that float in the liquid (its currents bend them and carry off the
+// ink they bleed, they may stir it and set the colours; see nameInk.js), `onUnsupported` for no
+// WebGL2; a lower resolution where frames come too slowly; and the WebGL context
+// is given back on unmount, as browsers only allow a page a few.
 
 import { useEffect, useRef, useState } from 'react';
 import './LiquidEther.css';
 
 const PIXEL_BUDGET = 2.4e6;
 const MAX_CELLS = 140000;
-const MAX_INK_CELLS = 400000;
+const MAX_INK_CELLS = 260000;
 const INK_HALF_LIFE = 1.1; // seconds
 const INK_SPREAD = 38; // how fast it widens, px² a second
 const PRESSURE_STEPS = 32;
@@ -21,6 +23,25 @@ out vec2 vUv;
 void main() {
   vUv = corners[gl_VertexID] * 0.5 + 0.5;
   gl_Position = vec4(corners[gl_VertexID], 0.0, 1.0);
+}`;
+
+const SPRITE_VERTEX = `#version 300 es
+uniform vec4 uRect;
+out vec2 vUv;
+void main() {
+  vUv = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  vec2 p = uRect.xy + vUv * uRect.zw;
+  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
+}`;
+
+const SPRITE = `#version 300 es
+precision highp float;
+uniform sampler2D uSprite;
+uniform float uAlpha;
+in vec2 vUv;
+out vec4 fragColor;
+void main() {
+  fragColor = vec4(texture(uSprite, vUv).a * uAlpha);
 }`;
 
 const HEADER = `#version 300 es
@@ -184,8 +205,8 @@ void main() {
   vec2 at = vUv - pull * uBend;
   vec2 q = 0.25 / vec2(textureSize(uInk, 0));
   float fresh = 0.25 * (
-    texture(uLayer, at + q).a + texture(uLayer, at - q).a +
-    texture(uLayer, at + vec2(q.x, -q.y)).a + texture(uLayer, at + vec2(-q.x, q.y)).a);
+    texture(uLayer, at + q).r + texture(uLayer, at - q).r +
+    texture(uLayer, at + vec2(q.x, -q.y)).r + texture(uLayer, at + vec2(-q.x, q.y)).r);
   fragColor = vec4(max(ink, fresh * uSource), 0.0, 0.0, 1.0);
 }`;
 
@@ -244,7 +265,8 @@ void main() {
     color = uInkColor * smoke + color * (1.0 - smoke);
     coverage = smoke + coverage * (1.0 - smoke);
     vec2 pull = flow / (1.0 + length(flow) / 700.0);
-    vec4 over = texture(uLayer, vUv - pull * uBend);
+    float word = texture(uLayer, vUv - pull * uBend).r;
+    vec4 over = vec4(uInkColor * word, word);
     color = over.rgb + color * (1.0 - over.a);
     coverage = over.a + coverage * (1.0 - over.a);
   }
@@ -308,8 +330,8 @@ const compile = (gl, type, source) => {
   return shader;
 };
 
-const link = (gl, fragmentSource) => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+const link = (gl, fragmentSource, vertexSource = VERTEX) => {
+  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
   const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
   const program = vertex && fragment ? gl.createProgram() : null;
   if (!vertex || !fragment || !program) {
@@ -424,6 +446,7 @@ const LiquidEther = ({
       project: link(gl, PROJECT),
       advect: link(gl, ADVECT),
       ink: link(gl, INK),
+      sprite: link(gl, SPRITE, SPRITE_VERTEX),
       display: link(gl, DISPLAY)
     };
     if (Object.values(programs).some(entry => !entry)) return unsupported();
@@ -467,22 +490,65 @@ const LiquidEther = ({
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-    const layerTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, layerTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-
-    const uploadLayer = () => {
+    // the layer's pieces are uploaded once and put together on the card
+    let sprites = [];
+    let spritesVersion = -1;
+    const dropSprites = () => {
+      sprites.forEach(texture => gl.deleteTexture(texture));
+      sprites = [];
+    };
+    const drawLayer = () => {
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, layerTexture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer.canvas);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      if (spritesVersion !== layer.version) {
+        spritesVersion = layer.version;
+        dropSprites();
+        sprites = layer.sprites.map(sprite => {
+          const texture = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sprite.canvas);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          return texture;
+        });
+      }
+      const { uniforms, program } = programs.sprite;
+      gl.useProgram(program);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.layer.framebuffer);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1f(uniforms.uAlpha, layer.alpha);
+      layer.sprites.forEach((sprite, i) => {
+        bindTexture(0, sprites[i], uniforms.uSprite);
+        gl.uniform4f(
+          uniforms.uRect,
+          sprite.x / size.width,
+          sprite.y / size.height,
+          sprite.w / size.width,
+          sprite.h / size.height
+        );
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      });
+      gl.disable(gl.BLEND);
+    };
+
+    // Where frames keep coming late, draw fewer pixels.
+    let quality = 1;
+    let pace60 = 16;
+    let paced = 0;
+    const watchPace = ms => {
+      if (ms <= 0 || ms > 250) return;
+      pace60 += (ms - pace60) * 0.06;
+      paced += 1;
+      if (paced < 45 || pace60 < 23 || quality < 0.7) return;
+      quality *= 0.8;
+      paced = 0;
+      pace60 = 16;
+      resize();
     };
 
     const updatePalette = s => {
@@ -498,12 +564,12 @@ const LiquidEther = ({
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
-        channels === 2 ? gl.RG16F : gl.R16F,
+        channels === 2 ? gl.RG16F : channels === 1 ? gl.R16F : gl.R8,
         width,
         height,
         0,
         channels === 2 ? gl.RG : gl.RED,
-        gl.HALF_FLOAT,
+        channels ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
         null
       );
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -518,8 +584,9 @@ const LiquidEther = ({
       return { texture, framebuffer };
     };
 
-    const dropTargets = () => {
-      Object.keys(targets).forEach(key => {
+    const dropTargets = (keys = Object.keys(targets)) => {
+      keys.forEach(key => {
+        if (!targets[key]) return;
         gl.deleteTexture(targets[key].texture);
         gl.deleteFramebuffer(targets[key].framebuffer);
         delete targets[key];
@@ -535,13 +602,15 @@ const LiquidEther = ({
         window.devicePixelRatio || 1,
         s.maxRatio,
         Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight))
-      );
+      ) * quality;
       const width = Math.max(1, Math.round(cssWidth * ratio));
       const height = Math.max(1, Math.round(cssHeight * ratio));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
+        dropTargets(['layer']);
       }
+      if (layer && !targets.layer) targets.layer = makeTarget(width, height, 0);
       size.width = cssWidth;
       size.height = cssHeight;
       const base = s.resolution * 0.5;
@@ -549,7 +618,7 @@ const LiquidEther = ({
       const gridWidth = clamp(Math.round(cssWidth * scale), 16, 1024);
       const gridHeight = clamp(Math.round(cssHeight * scale), 16, 1024);
       if (gridWidth === grid.width && gridHeight === grid.height) return;
-      dropTargets();
+      dropTargets(Object.keys(targets).filter(key => key !== 'layer'));
       grid.width = gridWidth;
       grid.height = gridHeight;
       targets.velocity = makeTarget(gridWidth, gridHeight, 2);
@@ -647,7 +716,7 @@ const LiquidEther = ({
       run(programs.ink, targets.inkNext, u => {
         bindTexture(0, targets.velocity.texture, u.uVelocity);
         bindTexture(1, targets.ink.texture, u.uInk);
-        bindTexture(2, layerTexture, u.uLayer);
+        bindTexture(2, targets.layer.texture, u.uLayer);
         gl.uniform2f(u.uSize, size.width, size.height);
         layerBend(u);
         gl.uniform1f(u.uScale, layer.inkScale);
@@ -665,10 +734,10 @@ const LiquidEther = ({
       run(programs.display, null, u => {
         bindTexture(0, targets.velocity.texture, u.uVelocity);
         bindTexture(1, paletteTexture, u.uPalette);
-        bindTexture(2, layerTexture, u.uLayer);
         gl.uniform1f(u.uHasLayer, layer ? 1 : 0);
         layerBend(u);
         if (layer) {
+          bindTexture(2, targets.layer.texture, u.uLayer);
           bindTexture(3, targets.ink.texture, u.uInk);
           gl.uniform3fv(u.uInkColor, parseColor(layer.colors[0]) || [1, 1, 1]);
           gl.uniform1f(u.uInkShown, layer.fluid);
@@ -717,7 +786,7 @@ const LiquidEther = ({
       if (layer) {
         // real time, so a slow machine drops frames rather than slowing down
         layer.draw(clamp((now - last) / 1000 || 0, 0, 0.1));
-        uploadLayer();
+        watchPace(now - last);
       }
       updatePalette(layer ? { colors: layer.colors, paletteKey: layer.colors.join() } : s);
       last = Math.max(last, now);
@@ -766,6 +835,7 @@ const LiquidEther = ({
       if (puff) splats.push(puff);
 
       gl.bindVertexArray(vao);
+      if (layer) drawLayer();
       gl.disable(gl.BLEND);
       if (dt > 0) simulate(s, dt);
       if (dt > 0 && layer) carryInk(dt);
@@ -918,10 +988,14 @@ const LiquidEther = ({
       if (!gl.isContextLost()) {
         dropTargets();
         gl.deleteTexture(paletteTexture);
-        gl.deleteTexture(layerTexture);
+        dropSprites();
         gl.deleteVertexArray(vao);
         Object.values(programs).forEach(entry => gl.deleteProgram(entry.program));
       }
+      // a moment later, in case this is only a re-run on the same canvas
+      setTimeout(() => {
+        if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      });
     };
   }, [generation, layer]);
 

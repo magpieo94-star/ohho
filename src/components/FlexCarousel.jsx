@@ -285,6 +285,7 @@ const FlexCarousel = ({
   onSelect,
   onFrame,
   paused = false,
+  held = false, // ohho: get everything ready, but wait to begin (or rest, once begun)
   className = '',
   style
 }) => {
@@ -327,7 +328,8 @@ const FlexCarousel = ({
       autoplay,
       interval,
       captureWheel,
-      paused
+      paused,
+      held
     };
     engineRef.current?.wake();
   });
@@ -526,6 +528,7 @@ const FlexCarousel = ({
       });
     };
 
+    let arrivals = Promise.resolve();
     const loadSlot = (item, index) => {
       const texture = new Texture(gl, {
         generateMipmaps: true,
@@ -550,7 +553,7 @@ const FlexCarousel = ({
       const image = new Image();
       image.crossOrigin = 'anonymous';
       image.decoding = 'async';
-      image.onload = () => {
+      const arrive = () => {
         if (!alive || !slots.includes(slot)) return;
         texture.image = image;
         texture.update();
@@ -578,6 +581,18 @@ const FlexCarousel = ({
         slot.loaded = true;
         dirty = true;
         start();
+      };
+      // While held, there is time: pictures are decoded off the main thread and
+      // go to the graphics card one at a time, so the page on top stays smooth.
+      image.onload = () => {
+        if (!settingsRef.current?.held) return arrive();
+        const queue = () => {
+          arrivals = arrivals.then(async () => {
+            if (alive && settingsRef.current?.held) await new Promise(done => setTimeout(done, 60));
+            arrive();
+          });
+        };
+        return image.decode ? image.decode().then(queue, queue) : queue();
       };
       image.onerror = () => {
         if (!alive) return;
@@ -771,6 +786,8 @@ const FlexCarousel = ({
     };
 
     let resizePending = false;
+    let wasHeld = false;
+    let warmed = false;
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
@@ -818,8 +835,18 @@ const FlexCarousel = ({
       }
       layout = m;
 
-      if (!introState.running && !introState.done) {
-        const allSettled = slots.every(slot => slot.loaded || slot.failed);
+      const allSettled = introState.done || slots.every(slot => slot.loaded || slot.failed);
+      if (s.held) {
+        wasHeld = true;
+        // one hidden frame, so the shaders are compiled before they are needed
+        if (warmed || !allSettled) return;
+        warmed = true;
+      } else if (wasHeld) {
+        wasHeld = false;
+        introState.readyAt = now;
+      }
+
+      if (!introState.running && !introState.done && !s.held) {
         if (allSettled || now - introState.readyAt > 3500) {
           goal = snapPoint(m, goal);
           pos = goal;
@@ -1105,7 +1132,7 @@ const FlexCarousel = ({
           }
         });
       }
-      if (visible && (animating || waiting || dirty || pointer.down)) raf = requestAnimationFrame(frame);
+      if (visible && !s.held && (animating || waiting || dirty || pointer.down)) raf = requestAnimationFrame(frame);
     };
 
     const start = () => {

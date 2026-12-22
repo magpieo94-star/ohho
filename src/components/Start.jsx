@@ -64,6 +64,7 @@ export default function Start({ hue, leaving, onEnter }) {
     let last = performance.now();
     let raf = requestAnimationFrame(function tick(now) {
       ink.draw(Math.min(0.05, Math.max(0, now - last) / 1000));
+      ink.paint();
       last = now;
       raf = requestAnimationFrame(tick);
     });

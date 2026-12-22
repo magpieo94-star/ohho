@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useHashRoute, { go } from './useHashRoute';
 import { PROJECTS } from './data/projects';
-import { CAROUSEL } from './data/site';
 import { ENTER_MS } from './nameInk';
 import Start from './components/Start';
 import Home from './components/Home';
@@ -36,31 +35,31 @@ export default function App() {
 
   // The start page stays a moment after leaving it, while its name flies into
   // the header. Each return to it starts from the next colour. The portfolio
-  // is first mounted on entering, so its opening motion plays then.
+  // gets ready underneath, once the start page has settled, and is held there
+  // until it is entered, so its opening motion plays then and without a wait.
   const [startShown, setStartShown] = useState(onStart);
-  const [entered, setEntered] = useState(!onStart);
+  const [mounted, setMounted] = useState(!onStart);
   const visit = useRef(0);
   if (onStart && !startShown) {
     visit.current += 1;
     setStartShown(true);
   }
-  if (!onStart && !entered) setEntered(true);
+  if (!onStart && !mounted) setMounted(true);
   useEffect(() => {
     if (onStart || !startShown) return undefined;
     const timer = setTimeout(() => setStartShown(false), ENTER_MS + 150);
     return () => clearTimeout(timer);
   }, [onStart, startShown]);
 
-  // fetch the carousel's pictures while the visitor is still with the name
   useEffect(() => {
-    if (!onStart || entered) return undefined;
-    const timer = setTimeout(() => CAROUSEL.forEach(shot => (new Image().src = shot.src)), 1200);
+    if (mounted) return undefined;
+    const timer = setTimeout(() => setMounted(true), 1600);
     return () => clearTimeout(timer);
-  }, [onStart, entered]);
+  }, [mounted]);
 
   return (
     <>
-      {entered && <Home inert={anySheetOpen || onStart} />}
+      {mounted && <Home inert={anySheetOpen || onStart} held={onStart} />}
       {startShown && <Start key={visit.current} hue={visit.current} leaving={!onStart} onEnter={closeSheet} />}
 
       <Sheet

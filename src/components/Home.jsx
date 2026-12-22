@@ -55,7 +55,7 @@ function buildCards(posts) {
   return [...projects, ...visuals];
 }
 
-export default function Home({ inert }) {
+export default function Home({ inert, held }) {
   const [active, setActive] = useState(0);
   const press = useRef(null);
   const lastTap = useRef(null);
@@ -178,6 +178,7 @@ export default function Home({ inert }) {
             <FlexCarousel
               items={items}
               paused={inert}
+              held={held}
               preset="liquid"
               intro="rise"
               cardHeight={cardHeight}

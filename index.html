@@ -6,12 +6,37 @@
     <title>Oh Hojin</title>
     <meta name="description" content="Oh Hojin — spatial design for IP and brand experiences: pop-up stores and exhibition booths." />
     <meta name="theme-color" content="#000000" />
+    <style>html { background: #000; }</style>
+    <script>
+      // Just after a deploy, a visitor can get the new page a moment before its
+      // files have reached every server. Rather than stay blank, try again.
+      addEventListener('error', function (e) {
+        var el = e.target;
+        if (!el || !/^(SCRIPT|LINK)$/.test(el.tagName) || !/\/assets\//.test(el.src || el.href)) return;
+        try {
+          var tries = +sessionStorage.getItem('ohho:retry') || 0;
+          if (tries >= 4) return;
+          sessionStorage.setItem('ohho:retry', tries + 1);
+          setTimeout(function () { location.reload(); }, 1500);
+        } catch (_) {}
+      }, true);
+      addEventListener('load', function () {
+        if (document.querySelector('#root > *')) try { sessionStorage.removeItem('ohho:retry'); } catch (_) {}
+      });
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Inter+Tight:wght@100..900&family=Noto+Sans+KR:wght@100..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap"
+    />
+    <!-- only the pages behind the start page need these, so they do not hold it up -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&family=Noto+Sans+KR:wght@100..900&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
   </head>
   <body>
