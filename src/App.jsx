@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import useHashRoute, { go } from './useHashRoute';
 import { PROJECTS } from './data/projects';
+import { CAROUSEL } from './data/site';
+import { ENTER_MS } from './nameInk';
+import Start from './components/Start';
 import Home from './components/Home';
 import Sheet from './components/Sheet';
 import CaseStudy from './components/CaseStudy';
@@ -24,15 +27,41 @@ export default function App() {
 
   // an unknown slug falls back to home instead of an empty sheet
   useEffect(() => {
-    if (route.view === 'work' && projectIndex < 0) go('');
+    if (route.view === 'work' && projectIndex < 0) go('work');
   }, [route.view, projectIndex]);
 
-  const closeSheet = useCallback(() => go(''), []);
-  const anySheetOpen = route.view !== 'home' && !(route.view === 'work' && projectIndex < 0);
+  const closeSheet = useCallback(() => go('work'), []);
+  const onStart = route.view === 'start';
+  const anySheetOpen = !onStart && route.view !== 'home' && !(route.view === 'work' && projectIndex < 0);
+
+  // The start page stays a moment after leaving it, while its name flies into
+  // the header. Each return to it starts from the next colour. The portfolio
+  // is first mounted on entering, so its opening motion plays then.
+  const [startShown, setStartShown] = useState(onStart);
+  const [entered, setEntered] = useState(!onStart);
+  const visit = useRef(0);
+  if (onStart && !startShown) {
+    visit.current += 1;
+    setStartShown(true);
+  }
+  if (!onStart && !entered) setEntered(true);
+  useEffect(() => {
+    if (onStart || !startShown) return undefined;
+    const timer = setTimeout(() => setStartShown(false), ENTER_MS + 150);
+    return () => clearTimeout(timer);
+  }, [onStart, startShown]);
+
+  // fetch the carousel's pictures while the visitor is still with the name
+  useEffect(() => {
+    if (!onStart || entered) return undefined;
+    const timer = setTimeout(() => CAROUSEL.forEach(shot => (new Image().src = shot.src)), 1200);
+    return () => clearTimeout(timer);
+  }, [onStart, entered]);
 
   return (
     <>
-      <Home inert={anySheetOpen} />
+      {entered && <Home inert={anySheetOpen || onStart} />}
+      {startShown && <Start key={visit.current} hue={visit.current} leaving={!onStart} onEnter={closeSheet} />}
 
       <Sheet
         open={route.view === 'work' && projectIndex >= 0}

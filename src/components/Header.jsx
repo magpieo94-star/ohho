@@ -4,13 +4,13 @@ export default function Header() {
   return (
     <header className="top">
       <div className="top-id">
-        <a className="brand" href="#" aria-label="Oh Hojin — home">
+        <a className="brand" href="#" aria-label="Oh Hojin — start page">
           OH HO JIN
         </a>
         <p className="top-intro">{ABOUT_INTRO.en}</p>
       </div>
       <nav className="top-nav" aria-label="Primary">
-        <a href="#" aria-current="page">
+        <a href="#work" aria-current="page">
           Work
         </a>
         <a href="#about">About</a>
