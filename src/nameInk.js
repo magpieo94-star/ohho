@@ -1,20 +1,18 @@
 // The name on the start page, carried over from the previous site: three
-// words, each drifting on its own waves, with a rippling trail of ink dripping
-// below it that stirs while the words travel and stills when they hang.
-// Everything is drawn white and tinted at the end, so its colour can glide
-// through the site's four hues for free.
+// words, each drifting on its own waves. They are drawn white and tinted at
+// the end, so their colour can glide through the site's four hues for free.
 //
 // The canvas is handed to LiquidEther as a `layer`: the liquid wears the same
-// colours, the words stir it as they move, and its currents bend the letters.
+// colours, the words stir it as they move, its currents bend the letters, and
+// ink bleeds from them into the liquid and is carried off by it (`ink` says how
+// much), more while the words travel and less when they hang.
 
 const TEXT = 'OH HO JIN';
 const WORDS = TEXT.split(' ');
 const FONT = size => `100 ${size}px Inter, sans-serif`;
-const LEVELS = 4;
-const ROWS = 22;
-const PASSES = 26;
-const SPREAD = 46; // px the outer words push apart
-const DRIFT = 42; // px any word wanders up and down
+const SCALE = 0.7; // of the previous site's name
+const SPREAD = 46 * SCALE; // px the outer words push apart
+const DRIFT = 42 * SCALE; // px any word wanders up and down
 const HOLD_MS = 5000; // each colour rests, then
 const FADE_MS = 2600; // glides into the next
 export const ENTER_MS = 1500;
@@ -77,7 +75,7 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
     canvas.height = Math.max(1, Math.round(h * dpr));
     // a narrow screen gets a larger name that wanders less
     const roam = Math.min(1, Math.max(0.45, w / 900));
-    let size = Math.min(Math.max(w * 0.11, Math.min(w * 0.15, 77)), 130);
+    let size = SCALE * Math.min(Math.max(w * 0.11, Math.min(w * 0.15, 77)), 130);
     ctx.font = FONT(size);
     while (ctx.measureText(TEXT).width + SPREAD * roam * 2 > w * 0.94 && size > 10) {
       size -= 2;
@@ -94,29 +92,32 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
       run += width + space;
       return { word, width, x };
     });
+    layer.inkScale = size / 91;
     layout = { w, h, size, roam, boxW, boxH, m, words, left: (w - boxW) / 2, top: (h - boxH) / 2 };
 
-    // each word baked once at four depths of blur, to be drawn in thin rows
-    const base = Math.max(2, Math.min(5, size * 0.018));
+    // Each word baked once, softened. Only its shadow is drawn (the word itself
+    // lies outside the canvas): Safari has no canvas `filter` to blur with.
     art = words.map(({ word, width }) => {
       const aw = width + m * 2;
       const ah = boxH + m * 2;
-      const levels = [1, 3, 6, 10].slice(0, LEVELS).map(k => {
-        const c = document.createElement('canvas');
-        c.width = Math.ceil(aw * dpr);
-        c.height = Math.ceil(ah * dpr);
-        const g = c.getContext('2d');
-        g.scale(dpr, dpr);
-        g.fillStyle = '#fff';
-        g.shadowColor = '#fff';
-        g.shadowBlur = Math.max(10, size * 0.14) + base * k * 0.6;
-        g.filter = `blur(${base * k}px)`;
-        g.textBaseline = 'middle';
-        g.font = FONT(size);
-        g.fillText(word, m, boxH / 2 + m);
-        return c;
-      });
-      return { levels, w: aw, h: ah };
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(aw * dpr);
+      c.height = Math.ceil(ah * dpr);
+      const g = c.getContext('2d');
+      g.scale(dpr, dpr);
+      g.textBaseline = 'middle';
+      g.font = FONT(size);
+      g.shadowOffsetX = c.width * 2;
+      const soften = (blur, alpha) => {
+        g.shadowBlur = blur * dpr;
+        g.shadowColor = `rgba(255, 255, 255, ${alpha})`;
+        g.fillText(word, m - (c.width * 2) / dpr, boxH / 2 + m);
+      };
+      soften(size * 0.3, 0.5);
+      soften(size * 0.09, 0.6);
+      soften(Math.max(1.6, size * 0.022), 1);
+      soften(Math.max(1.6, size * 0.022), 0.6);
+      return { canvas: c, w: aw, h: ah };
     });
   };
 
@@ -135,6 +136,8 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
     colors: [rgb(HUES[hue % 4])],
     fluid: 1, // how visible the liquid is
     bend: 1, // how far its currents carry the letters
+    ink: 0, // how strongly the letters bleed
+    inkScale: 1, // px size of the ink's own eddies
 
     resize(w, h) {
       if (!layout || layout.w !== w || layout.h !== h) build(w, h);
@@ -214,37 +217,10 @@ export default function createNameInk({ hue = 0, reduced = false, onColor }) {
         ctx.translate(-cx, -cy);
       }
 
-      const stepY = Math.max(6, size * 0.05) * (16 / PASSES);
-      const phase = clock * 0.0032;
-      art.forEach((a, wi) => {
-        const x = left + words[wi].x - m + off[wi][0];
-        const y = top - m + off[wi][1];
-        if (trail > 0.004) {
-          const rowH = a.h / ROWS;
-          for (let p = PASSES; p >= 1; p--) {
-            const depth = p / PASSES;
-            // fewer passes than the old site drew, each a little stronger
-            const one = trail * 0.68 * Math.pow(1 - (p - 1) / PASSES, 1.3);
-            const pass = 1 - Math.pow(1 - one, 40 / PASSES);
-            if (pass < 0.01) continue;
-            const src = a.levels[Math.min(LEVELS - 1, Math.floor(((p - 1) / PASSES) * LEVELS))];
-            const q = depth * 40;
-            const srcH = src.height / ROWS;
-            ctx.globalAlpha = pass * alpha;
-            for (let r = 0; r < ROWS; r++) {
-              const shift =
-                depth *
-                size *
-                0.19 *
-                (0.55 * Math.sin(r * 0.85 + q * 0.5 + phase + wi * 1.7) +
-                  0.3 * Math.sin(r * 1.6 - q * 0.35 + phase * 1.35) +
-                  0.25 * Math.sin(r * 0.4 + q * 0.9 - phase * 0.8 + wi * 0.9));
-              ctx.drawImage(src, 0, r * srcH, src.width, srcH, x + shift, y + p * stepY + r * rowH, a.w, rowH);
-            }
-          }
-        }
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(a.levels[0], x, y, a.w, a.h);
+      layer.ink = reduced ? 0 : (0.45 + 0.4 * trail) * alpha;
+      ctx.globalAlpha = alpha;
+      art.forEach((a, i) => {
+        ctx.drawImage(a.canvas, left + words[i].x - m + off[i][0], top - m + off[i][1], a.w, a.h);
       });
 
       // tint the whole name in the colour of the moment

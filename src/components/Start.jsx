@@ -101,7 +101,7 @@ export default function Start({ hue, leaving, onEnter }) {
           className="start-liquid"
           layer={ink}
           onUnsupported={() => setPlain(true)}
-          intensity={0.8}
+          intensity={0.6}
           mouseForce={20}
           cursorSize={110}
           persistence={0.62}
