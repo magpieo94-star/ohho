@@ -1,5 +1,6 @@
 'use client';
 
+import { lensShift } from '../lens';
 import { useEffect, useRef, useState } from 'react';
 import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from 'ogl';
 
@@ -675,6 +676,16 @@ const FlexCarousel = ({
       start();
     };
 
+    // ohho: the card seen at a point of the carousel, as bent on screen
+    let lastFrame = null;
+    const cardAt = (x, y) => {
+      if (!lastFrame) return undefined;
+      const [dx, dy] = lensShift(x, y, lastFrame);
+      const sx = x + dx;
+      const sy = y + dy;
+      return instances.find(inst => sx >= inst.x0 && sx <= inst.x1 && sy >= inst.y0 && sy <= inst.y1);
+    };
+
     const openFocus = index => {
       focus.index = index;
       focus.pending = -1;
@@ -1043,7 +1054,7 @@ const FlexCarousel = ({
         renderer.render({ scene: lensMesh });
         // ohho: hand each drawn frame's scroll and lens state to the page, so
         // overlays (the year bar) can move and bend exactly with the cards
-        callbacksRef.current.onFrame?.({
+        lastFrame = {
           width,
           height,
           pos,
@@ -1067,15 +1078,15 @@ const FlexCarousel = ({
             flow: lensUniforms.uFlow.value,
             curl: lensUniforms.uCurl.value,
             strength: lensUniforms.uStrength.value
-          }
-        });
+          },
+          cardAt
+        };
+        callbacksRef.current.onFrame?.(lastFrame);
       }
 
       let nextHover = '';
       if (pointer.over && !pointer.dragging && introState.done && s.focusOnClick) {
-        const hit = instances.find(
-          inst => pointer.x >= inst.x0 && pointer.x <= inst.x1 && pointer.y >= inst.y0 && pointer.y <= inst.y1
-        );
+        const hit = cardAt(pointer.x, pointer.y);
         if (focus.target > 0) nextHover = 'close';
         else if (hit) nextHover = 'open';
       }
@@ -1198,7 +1209,7 @@ const FlexCarousel = ({
       }
       if (closeFocus()) return;
       const [x, y] = localPoint(e);
-      const hit = instances.find(inst => x >= inst.x0 && x <= inst.x1 && y >= inst.y0 && y <= inst.y1);
+      const hit = cardAt(x, y);
       if (!hit) return;
       if (hit.index === activeIndex && Math.abs(goal - pos) < 2) {
         callbacksRef.current.onSelect?.(hit.index, itemsRef.current[hit.index]);

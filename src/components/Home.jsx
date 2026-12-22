@@ -57,7 +57,6 @@ function buildCards(posts) {
 
 export default function Home({ inert }) {
   const [active, setActive] = useState(0);
-  const activeRef = useRef(0);
   const press = useRef(null);
   const lastTap = useRef(null);
   const stageRef = useRef(null);
@@ -107,18 +106,33 @@ export default function Home({ inert }) {
   }, []);
   const cards = items || [];
   const timelineRef = useRef(null);
-  const onFrame = useCallback(frame => timelineRef.current?.draw(frame), []);
+  const frameRef = useRef(null);
+  const onFrame = useCallback(frame => {
+    frameRef.current = frame;
+    timelineRef.current?.draw(frame);
+  }, []);
 
   const onChange = useCallback(index => {
-    activeRef.current = index;
     setActive(index);
   }, []);
 
-  // a double click (or double tap) on the centre card opens its project.
-  // Counted by hand from pointer events rather than `dblclick`, so it works
-  // the same on touch screens, and a drag never counts as a tap.
+  // A double click (or double tap) on a photograph opens its project; on the
+  // black around the photographs it goes back to the start page. Counted by
+  // hand from pointer events rather than `dblclick`, so it works the same on
+  // touch screens, and a drag never counts as a tap. What was tapped is read as
+  // the first tap lands, since that tap may already set the carousel moving.
+  const cardUnder = e => {
+    const box = stageRef.current?.getBoundingClientRect();
+    if (!box) return -1;
+    return frameRef.current?.cardAt(e.clientX - box.left, e.clientY - box.top)?.index ?? -1;
+  };
+
   const onPointerDown = e => {
-    press.current = { x: e.clientX, y: e.clientY };
+    if (e.button > 0 || e.target.closest('a, button')) {
+      press.current = null;
+      return;
+    }
+    press.current = { x: e.clientX, y: e.clientY, card: cardUnder(e) };
   };
 
   const onPointerUp = e => {
@@ -128,36 +142,33 @@ export default function Home({ inert }) {
       lastTap.current = null;
       return;
     }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const fromCentre = Math.abs(e.clientX - (rect.left + rect.width / 2));
-    if (fromCentre > rect.width * 0.22) {
-      lastTap.current = null;
-      return;
-    }
     const now = e.timeStamp;
     const prev = lastTap.current;
     if (prev && now - prev.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 40) {
       lastTap.current = null;
-      const card = cards[activeRef.current];
-      if (card) go(card.route);
+      go(prev.card < 0 ? '' : cards[prev.card].route);
       return;
     }
-    lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+    lastTap.current = { t: now, x: e.clientX, y: e.clientY, card: start.card };
   };
 
   const activeCard = cards[active];
 
   return (
-    <div className="home" inert={inert ? '' : undefined} aria-hidden={inert || undefined}>
+    <div
+      className="home"
+      inert={inert ? '' : undefined}
+      aria-hidden={inert || undefined}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+    >
       <Header />
 
       <section
         ref={stageRef}
         className="stage"
-        aria-label="Projects — double-click the centre image to open it"
+        aria-label="Projects — double-click a photograph to open it"
         style={{ '--accent': activeCard?.accent || accentFor(0) }}
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
         onKeyDown={e => {
           if (e.key === 'Enter' && e.shiftKey && activeCard) go(activeCard.route);
         }}
@@ -183,8 +194,9 @@ export default function Home({ inert }) {
       </section>
 
       <p className="home-hint" aria-hidden="true">
-        Drag to browse &middot; <span className="hint-mouse">double-click</span>
-        <span className="hint-touch">double-tap</span> to open
+        <span className="hint-drag">Drag to browse &middot; </span>
+        <span className="hint-mouse">double-click</span>
+        <span className="hint-touch">double-tap</span> a photo to open, the black to go back
       </p>
     </div>
   );

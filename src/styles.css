@@ -131,6 +131,9 @@ button {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
+  touch-action: manipulation; /* a double tap is ours, not the browser's zoom */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .stage {
@@ -184,6 +187,12 @@ button {
 
 .hint-touch {
   display: none;
+}
+
+@media (max-width: 640px) {
+  .hint-drag {
+    display: none;
+  }
 }
 
 @media (hover: none) and (pointer: coarse) {
