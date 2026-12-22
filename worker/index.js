@@ -169,7 +169,13 @@ export default {
       const m = pathname.match(/^\/api\/instagram\/media\/(\d+)$/);
       if (m) return media(m[1], request, env, ctx);
     }
-    return env.ASSETS.fetch(request);
+    // A file that is missing now may only be a moment behind a fresh deploy, so
+    // nobody may keep that answer (public/_headers would have it kept a year).
+    const res = await env.ASSETS.fetch(request);
+    if (res.status < 400) return res;
+    const missing = new Response(res.body, res);
+    missing.headers.set('cache-control', 'no-store');
+    return missing;
   },
 
   async scheduled(event, env, ctx) {
