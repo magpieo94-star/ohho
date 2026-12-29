@@ -13,7 +13,7 @@
 const TEXT = 'OH HO JIN';
 const WORDS = TEXT.split(' ');
 const FONT = size => `100 ${size}px Inter, sans-serif`;
-const SCALE = 0.7; // of the previous site's name
+const SCALE = 0.49; // of the previous site's name
 const SPREAD = 46 * SCALE; // px the outer words push apart
 const DRIFT = 42 * SCALE; // px any word wanders up and down
 const HOLD_MS = 5000; // each colour rests, then
