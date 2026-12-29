@@ -11,7 +11,7 @@
 const TEXT = 'OH HO JIN';
 const WORDS = TEXT.split(' ');
 const FONT = size => `200 ${size}px Inter, sans-serif`;
-const SCALE = 0.7; // of the previous site's name
+const SCALE = 0.49; // of the first site's name
 const SPREAD = 46 * SCALE; // px the outer words push apart
 const DRIFT = 32 * SCALE; // px any word wanders up and down
 export const ENTER_MS = 1500;
