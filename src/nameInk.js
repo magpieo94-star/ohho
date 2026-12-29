@@ -1,19 +1,23 @@
-// The name on the start page: three words on black and nothing else, each
-// drifting on its own slow waves (carried over from the first site), with the
-// site's four colours mixing in the letters and spreading softly just round them.
+// The name on the start page, carried over from the previous site: three
+// words, each drifting on its own waves. They are drawn white and tinted at
+// the end, so their colour can glide through the site's four hues for free.
 //
 // Each word is baked to a small canvas once; draw() only says where the words
 // are now, so nothing but numbers has to reach the graphics card each frame.
 //
-// This is handed to LiquidEther as its `layer`. The liquid itself is never
-// seen: it only bends the letters and stirs the colours in and round them.
+// This is handed to LiquidEther as its `layer`: the liquid wears the same
+// colours, the words stir it as they move, its currents bend the letters, and
+// ink bleeds from them into the liquid and is carried off by it (`ink` says how
+// much), more while the words travel and less when they hang.
 
 const TEXT = 'OH HO JIN';
 const WORDS = TEXT.split(' ');
-const FONT = size => `200 ${size}px Inter, sans-serif`;
-const SCALE = 0.49; // of the first site's name
+const FONT = size => `100 ${size}px Inter, sans-serif`;
+const SCALE = 0.7; // of the previous site's name
 const SPREAD = 46 * SCALE; // px the outer words push apart
-const DRIFT = 32 * SCALE; // px any word wanders up and down
+const DRIFT = 42 * SCALE; // px any word wanders up and down
+const HOLD_MS = 5000; // each colour rests, then
+const FADE_MS = 2600; // glides into the next
 export const ENTER_MS = 1500;
 
 // periods that never line back up, so the drift never reads as a loop
@@ -25,17 +29,18 @@ const WAVE = [
 
 const easeInOut = t => (1 - Math.cos(Math.PI * t)) / 2;
 const lerp = (a, b, t) => a + (b - a) * t;
-// The four accents as one ramp round the colour wheel: blue (200), purple,
-// pink, yellow (408). Mixed along it, two colours meet in the one between them,
-// never in grey or green. The accents share one saturation and lightness.
-const RAMP = Array.from({ length: 9 }, (_, i) => {
-  const h = (200 + 26 * i) % 360;
+// Blending the hues as plain RGB turns grey half way, so they are blended round
+// the colour wheel, from blue (200) through purple and pink to yellow (408),
+// never through green. The site's accents share one saturation and lightness.
+const HUES = [200, 360, 282, 408]; // ACCENTS, as unwrapped hue angles
+const css = h => `hsl(${(h % 360).toFixed(1)}, 52%, 79%)`;
+const rgb = h => {
   const f = n => {
-    const k = (n + h / 30) % 12;
-    return Math.round(255 * (0.79 - 0.56 * 0.21 * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    const k = (n + (h % 360) / 30) % 12;
+    return Math.round(255 * (0.79 - 0.52 * 0.21 * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
   };
   return `rgb(${f(0)},${f(8)},${f(4)})`;
-});
+};
 
 function driftAt(i, clock, k) {
   const { sx, sy, ph } = WAVE[i];
@@ -54,19 +59,21 @@ function driftAt(i, clock, k) {
   ];
 }
 
-export default function createNameInk({ visit = 0, reduced = false }) {
+export default function createNameInk({ hue = 0, reduced = false, onColor }) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   let dpr = 1;
   let layout = null;
   let art = [];
   let clock = 0;
+  let trail = 0;
   let enter = null;
   let strokes = [];
+  let shownColor = '';
   const off = WORDS.map(() => null);
 
   const build = (w, h) => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     // a narrow screen gets a larger name that wanders less
     const roam = Math.min(1, Math.max(0.45, w / 900));
     let size = SCALE * Math.min(Math.max(w * 0.11, Math.min(w * 0.15, 77)), 130);
@@ -78,7 +85,7 @@ export default function createNameInk({ visit = 0, reduced = false }) {
     const boxW = ctx.measureText(TEXT).width;
     const boxH = size * 1.24;
     const space = ctx.measureText(' ').width;
-    const m = Math.ceil(size * 0.2);
+    const m = Math.max(60, size * 0.5);
     let run = 0;
     const words = WORDS.map(word => {
       const width = ctx.measureText(word).width;
@@ -86,9 +93,11 @@ export default function createNameInk({ visit = 0, reduced = false }) {
       run += width + space;
       return { word, width, x };
     });
-    layer.scale = size / 91;
+    layer.inkScale = size / 91;
     layout = { w, h, size, roam, boxW, boxH, m, words, left: (w - boxW) / 2, top: (h - boxH) / 2 };
 
+    // Each word baked once, softened. Only its shadow is drawn (the word itself
+    // lies outside the canvas): Safari has no canvas `filter` to blur with.
     art = words.map(({ word, width }) => {
       const aw = width + m * 2;
       const ah = boxH + m * 2;
@@ -97,14 +106,32 @@ export default function createNameInk({ visit = 0, reduced = false }) {
       c.height = Math.ceil(ah * dpr);
       const g = c.getContext('2d');
       g.scale(dpr, dpr);
-      g.fillStyle = '#fff';
       g.textBaseline = 'middle';
       g.font = FONT(size);
-      g.fillText(word, m, boxH / 2 + m);
+      g.shadowOffsetX = c.width * 2;
+      const soften = (blur, alpha) => {
+        g.shadowBlur = blur * dpr;
+        g.shadowColor = `rgba(255, 255, 255, ${alpha})`;
+        g.fillText(word, m - (c.width * 2) / dpr, boxH / 2 + m);
+      };
+      soften(size * 0.3, 0.5);
+      soften(size * 0.09, 0.6);
+      soften(Math.max(1.6, size * 0.022), 1);
+      soften(Math.max(1.6, size * 0.022), 0.6);
       return { canvas: c, w: aw, h: ah };
     });
     layer.sprites = art.map(a => ({ ...a, x: 0, y: 0 }));
     layer.version += 1;
+  };
+
+  const colorsAt = () => {
+    const span = HOLD_MS + FADE_MS;
+    const at = reduced ? 0 : clock / span;
+    const i = hue + Math.floor(at);
+    const k = easeInOut(Math.max(0, ((at % 1) * span - HOLD_MS) / FADE_MS));
+    const pick = n => HUES[n % HUES.length];
+    const mix = (a, b) => lerp(a, b, k);
+    return [mix(pick(i), pick(i + 1)), mix(pick(i + 1), pick(i + 2))];
   };
 
   const layer = {
@@ -112,13 +139,11 @@ export default function createNameInk({ visit = 0, reduced = false }) {
     sprites: [], // where each word's canvas stands: { canvas, x, y, w, h }
     version: 0, // goes up when the words are baked anew
     alpha: 1,
-    colors: RAMP,
-    phase: visit * 1.9, // each visit opens on another part of the mix
-    still: reduced,
-    settle: 0, // 1 = all in the header's sky blue
-    halo: reduced ? 0 : 0.6, // how much colour the letters give off
-    bend: 1, // how far the liquid's currents carry the letters
-    scale: 1, // the size of the patches of colour, with the name's
+    colors: [rgb(HUES[hue % 4])],
+    fluid: 1, // how visible the liquid is
+    bend: 1, // how far its currents carry the letters
+    ink: 0, // how strongly the letters bleed
+    inkScale: 1, // px size of the ink's own eddies
 
     resize(w, h) {
       if (!layout || layout.w !== w || layout.h !== h) build(w, h);
@@ -154,11 +179,11 @@ export default function createNameInk({ visit = 0, reduced = false }) {
         gather = easeInOut(Math.min(1, enter.t / 0.6));
         fly = reduced ? 0 : easeInOut(enter.t);
         alpha = 1 - Math.max(0, (enter.t - 0.8) / 0.2);
-        layer.settle = easeInOut(enter.t);
-        layer.halo = 0;
-        layer.bend = 1 - easeInOut(Math.min(1, enter.t / 0.8));
+        layer.fluid = 1 - easeInOut(Math.min(1, enter.t / 0.8));
+        layer.bend = layer.fluid;
       }
 
+      let speed = 0;
       strokes = [];
       words.forEach((word, i) => {
         if (reduced) {
@@ -171,6 +196,7 @@ export default function createNameInk({ visit = 0, reduced = false }) {
         const ny = d[1] * (1 - gather);
         const dx = nx - off[i][0];
         const dy = ny - off[i][1];
+        speed += Math.abs(dx) + Math.abs(dy);
         if (ms > 0 && !enter) {
           const cx = left + word.x + word.width / 2 + nx;
           const cy = h - (top + boxH / 2 + ny);
@@ -178,6 +204,12 @@ export default function createNameInk({ visit = 0, reduced = false }) {
         }
         off[i] = [nx, ny];
       });
+      if (ms > 0) {
+        const full = (SPREAD * 0.001 + DRIFT * 0.0011) * roam * WORDS.length;
+        const target = enter ? Math.sin(Math.PI * enter.t) : Math.min(1, speed / ms / full);
+        trail += (target - trail) * (1 - Math.pow(0.94, ms / 16.7));
+      }
+
       // on the way out the whole line shrinks and slides over to `rect`
       const cx = left + boxW / 2;
       const cy = top + boxH / 2;
@@ -194,6 +226,13 @@ export default function createNameInk({ visit = 0, reduced = false }) {
       });
 
       layer.alpha = alpha;
+      layer.ink = reduced ? 0 : (0.45 + 0.4 * trail) * alpha;
+      const [ink, next] = colorsAt();
+      layer.colors = [rgb(ink), rgb(ink), rgb(next)];
+      if (shownColor !== css(ink)) {
+        shownColor = css(ink);
+        onColor?.(shownColor);
+      }
     },
 
     // for browsers without WebGL2: the name alone, on its own canvas
@@ -212,12 +251,7 @@ export default function createNameInk({ visit = 0, reduced = false }) {
       layer.sprites.forEach(s => ctx.drawImage(s.canvas, s.x * dpr, s.y * dpr, s.w * dpr, s.h * dpr));
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-in';
-      const wash = ctx.createLinearGradient(0, 0, width, 0);
-      for (let i = 0; i <= 12; i++) {
-        const mix = 0.5 + 0.5 * Math.sin(i * 0.9 + clock * 0.0003 + layer.phase);
-        wash.addColorStop(i / 12, RAMP[Math.round(mix * (1 - layer.settle) * (RAMP.length - 1))]);
-      }
-      ctx.fillStyle = wash;
+      ctx.fillStyle = shownColor;
       ctx.fillRect(0, 0, width, height);
     }
   };
