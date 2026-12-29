@@ -1,12 +1,12 @@
 // The name on the start page: three words on black and nothing else, each
 // drifting on its own slow waves (carried over from the first site), with the
-// site's four colours mixing inside the letters.
+// site's four colours mixing in the letters and spreading softly just round them.
 //
 // Each word is baked to a small canvas once; draw() only says where the words
 // are now, so nothing but numbers has to reach the graphics card each frame.
 //
 // This is handed to LiquidEther as its `layer`. The liquid itself is never
-// seen: it only bends the letters and stirs the colours within them.
+// seen: it only bends the letters and stirs the colours in and round them.
 
 const TEXT = 'OH HO JIN';
 const WORDS = TEXT.split(' ');
@@ -116,6 +116,7 @@ export default function createNameInk({ visit = 0, reduced = false }) {
     phase: visit * 1.9, // each visit opens on another part of the mix
     still: reduced,
     settle: 0, // 1 = all in the header's sky blue
+    halo: reduced ? 0 : 0.6, // how much colour the letters give off
     bend: 1, // how far the liquid's currents carry the letters
     scale: 1, // the size of the patches of colour, with the name's
 
@@ -154,6 +155,7 @@ export default function createNameInk({ visit = 0, reduced = false }) {
         fly = reduced ? 0 : easeInOut(enter.t);
         alpha = 1 - Math.max(0, (enter.t - 0.8) / 0.2);
         layer.settle = easeInOut(enter.t);
+        layer.halo = 0;
         layer.bend = 1 - easeInOut(Math.min(1, enter.t / 0.8));
       }
 
