@@ -5,10 +5,10 @@ import createNameInk from '../nameInk';
 const DOUBLE_TAP_MS = 420;
 const TAP_SLOP_PX = 10;
 
-// The start page: only the name, adrift in liquid. A double click (or double
+// The start page: only the name, on black. A double click (or double
 // tap, or Enter) on it opens the portfolio, and the name flies up to become
 // the wordmark in the portfolio's header.
-export default function Start({ hue, leaving, onEnter }) {
+export default function Start({ visit, leaving, onEnter }) {
   const rootRef = useRef(null);
   const nameRef = useRef(null);
   const press = useRef(null);
@@ -18,11 +18,10 @@ export default function Start({ hue, leaving, onEnter }) {
   const ink = useMemo(
     () =>
       createNameInk({
-        hue,
-        reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        onColor: color => rootRef.current?.style.setProperty('--start-ink', color)
+        visit,
+        reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches
       }),
-    [hue]
+    [visit]
   );
 
   useEffect(() => {
@@ -39,7 +38,7 @@ export default function Start({ hue, leaving, onEnter }) {
       });
     };
     place();
-    document.fonts?.load('100 100px Inter').then(() => {
+    document.fonts?.load('200 100px Inter').then(() => {
       if (!alive) return;
       ink.refont();
       place();
@@ -102,14 +101,15 @@ export default function Start({ hue, leaving, onEnter }) {
           className="start-liquid"
           layer={ink}
           onUnsupported={() => setPlain(true)}
-          intensity={0.6}
+          intro={false}
+          clickBurst={false}
           mouseForce={20}
           cursorSize={110}
           persistence={0.62}
           resolution={0.5}
           autoIntensity={1.5}
           autoSpeed={0.4}
-          maxDevicePixelRatio={1.5}
+          maxDevicePixelRatio={2}
         />
       )}
       <button

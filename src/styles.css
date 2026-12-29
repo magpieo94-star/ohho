@@ -215,7 +215,7 @@ button {
   opacity: 0.32;
 }
 
-/* --- start: the name, adrift in liquid ------------------------------------ */
+/* --- start: the name on black, nothing else ------------------------------- */
 
 .start {
   position: fixed;
@@ -228,7 +228,7 @@ button {
   animation: start-in 0.9s ease both;
 }
 
-/* the black behind the liquid lifts on its own, so the name can fly over the
+/* the black behind the name lifts on its own, so the name can fly over the
    portfolio as it appears */
 .start::before {
   content: '';
@@ -266,10 +266,10 @@ button {
 .start-hint {
   position: absolute;
   inset: auto 0 0;
-  color: var(--start-ink, var(--ink));
-  opacity: 0.45;
+  opacity: 0.32;
   pointer-events: none;
   transition: opacity 0.4s ease;
+  animation: start-in 1.6s ease 2.4s backwards; /* the name comes first */
 }
 
 .start.is-leaving .start-hint {

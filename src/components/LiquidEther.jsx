@@ -1,19 +1,22 @@
 'use client';
 
-// From React Bits (LiquidEther, JS-CSS), with these additions: a `layer`,
-// small canvases that float in the liquid (its currents bend them and carry off the
-// ink they bleed, they may stir it and set the colours; see nameInk.js), `onUnsupported` for no
-// WebGL2; a lower resolution where frames come too slowly; and the WebGL context
-// is given back on unmount, as browsers only allow a page a few.
+// From React Bits (LiquidEther, JS-CSS), with these additions:
+// - a `layer`: small canvases that float in the liquid. Its currents bend them
+//   and mix their colours, and only they are shown (see nameInk.js);
+// - `onUnsupported`, called when there is no WebGL2;
+// - a lower resolution where frames come too slowly;
+// - the WebGL context is given back on unmount, as a page may only have a few.
 
 import { useEffect, useRef, useState } from 'react';
 import './LiquidEther.css';
 
 const PIXEL_BUDGET = 2.4e6;
+const LAYER_PIXEL_BUDGET = 6e6; // only the part round the layer is drawn, so it can be sharper
+const LAYER_MARGIN = 32; // px the currents can carry the layer
 const MAX_CELLS = 140000;
-const MAX_INK_CELLS = 260000;
-const INK_HALF_LIFE = 1.1; // seconds
-const INK_SPREAD = 38; // how fast it widens, px² a second
+const MAX_MIX_CELLS = 120000;
+const MIX_FOLLOW = 1.8; // seconds for stirred colours to find their pattern again
+const MIX_SPREAD = 30; // how fast colours run into each other, px² a second
 const PRESSURE_STEPS = 32;
 const PALETTE_SIZE = 256;
 
@@ -164,50 +167,31 @@ void main() {
   fragColor = vec4(velocity * uKeep, 0.0, 1.0);
 }`;
 
-// the layer's ink: carried by the liquid and by slow eddies of its own, fading,
-// and topped up from the layer
-const INK = `${HEADER}
+// The colour of the layer at every point, as a place (0 to 1) along the
+// palette. It heads slowly for a drifting marbled pattern, while the liquid
+// carries it about and neighbouring colours run into each other.
+const MIX = `${HEADER}
 uniform sampler2D uVelocity;
-uniform sampler2D uInk;
-uniform sampler2D uLayer;
+uniform sampler2D uMix;
 uniform vec2 uSize;
-uniform vec2 uBend;
 uniform float uScale;
 uniform float uTime;
 uniform float uDt;
-uniform float uKeep;
+uniform float uFollow;
 uniform float uSpread;
-uniform float uSource;
-
-// a divergence-free swirl: the curl of a few drifting waves
-vec2 eddy(vec2 p, vec2 k, float phase, float speed) {
-  return vec2(k.y, -k.x) / length(k) * cos(dot(p, k) + phase + uTime * speed);
-}
 
 void main() {
-  vec2 p = vUv * uSize / uScale;
-  vec2 own =
-    eddy(p, vec2(0.021, 0.006), 0.0, 0.7) * 15.0 +
-    eddy(p, vec2(-0.009, 0.026), 2.1, -0.55) * 13.0 +
-    eddy(p, vec2(0.041, -0.030), 4.3, 0.9) * 10.0 +
-    eddy(p, vec2(0.052, 0.047), 1.2, -1.1) * 7.0 +
-    vec2(0.0, -16.0);
-  vec2 flow = texture(uVelocity, vUv).xy;
-  vec2 pull = flow / (1.0 + length(flow) / 700.0);
-  vec2 drift = own * uScale + flow * 0.5 / (1.0 + length(flow) / 260.0);
-  vec2 from = vUv - drift * uDt / uSize;
-  // spreads as it goes, so it thins out into nothing
-  vec2 d = sqrt(2.0 * uSpread * uDt) / uSize;
-  float ink = uKeep * 0.25 * (
-    texture(uInk, from + d).x + texture(uInk, from - d).x +
-    texture(uInk, from + vec2(d.x, -d.y)).x + texture(uInk, from + vec2(-d.x, d.y)).x);
+  vec2 p = (vUv - 0.5) * uSize / uScale * 0.0105;
+  p += 0.8 * vec2(sin(p.y * 1.9 + uTime * 0.23), sin(p.x * 1.3 - uTime * 0.19));
+  float marble = 0.5 + 0.5 * sin(p.x * 1.15 + p.y * 1.4 + uTime * 0.3 + 1.2 * sin(p.y * 1.1 - uTime * 0.14));
 
-  vec2 at = vUv - pull * uBend;
-  vec2 q = 0.25 / vec2(textureSize(uInk, 0));
-  float fresh = 0.25 * (
-    texture(uLayer, at + q).r + texture(uLayer, at - q).r +
-    texture(uLayer, at + vec2(q.x, -q.y)).r + texture(uLayer, at + vec2(-q.x, q.y)).r);
-  fragColor = vec4(max(ink, fresh * uSource), 0.0, 0.0, 1.0);
+  vec2 flow = texture(uVelocity, vUv).xy;
+  vec2 from = vUv - flow * 0.6 / (1.0 + length(flow) / 300.0) * uDt / uSize;
+  vec2 d = sqrt(2.0 * uSpread * uDt) / uSize;
+  float carried = 0.25 * (
+    texture(uMix, from + d).x + texture(uMix, from - d).x +
+    texture(uMix, from + vec2(d.x, -d.y)).x + texture(uMix, from + vec2(-d.x, d.y)).x);
+  fragColor = vec4(mix(carried, marble, uFollow), 0.0, 0.0, 1.0);
 }`;
 
 const DISPLAY = `${HEADER}
@@ -219,9 +203,8 @@ uniform float uLight;
 uniform vec4 uBackground;
 uniform sampler2D uLayer;
 uniform float uHasLayer;
-uniform sampler2D uInk;
-uniform vec3 uInkColor;
-uniform float uInkShown;
+uniform sampler2D uMix;
+uniform float uSettle;
 uniform vec2 uBend;
 
 vec2 velocityAt(vec2 uv) {
@@ -247,6 +230,15 @@ vec2 velocityAt(vec2 uv) {
 
 void main() {
   vec2 flow = velocityAt(vUv);
+  if (uHasLayer > 0.5) {
+    // the liquid stays unseen: only the layer, in its mixing colours
+    vec2 at = vUv - flow / (1.0 + length(flow) / 700.0) * uBend;
+    float cover = texture(uLayer, at).r;
+    float place = texture(uMix, vUv).x * (1.0 - uSettle);
+    vec3 tone = pow(texture(uPalette, vec2(place, 0.5)).rgb, vec3(1.0 / 2.2)); // the palette is linear
+    fragColor = vec4(tone * cover, cover);
+    return;
+  }
   float speed = length(flow) * uSpeedScale;
   float level = speed < 0.75 ? speed : 0.75 + 0.25 * tanh((speed - 0.75) * 4.0);
   vec3 ink = texture(uPalette, vec2(level, 0.5)).rgb;
@@ -260,16 +252,6 @@ void main() {
   }
   vec3 color = ink * alpha + uBackground.rgb * uBackground.a * (1.0 - alpha);
   float coverage = alpha + uBackground.a * (1.0 - alpha);
-  if (uHasLayer > 0.5) {
-    float smoke = (1.0 - exp(-1.7 * texture(uInk, vUv).x)) * uInkShown;
-    color = uInkColor * smoke + color * (1.0 - smoke);
-    coverage = smoke + coverage * (1.0 - smoke);
-    vec2 pull = flow / (1.0 + length(flow) / 700.0);
-    float word = texture(uLayer, vUv - pull * uBend).r;
-    vec4 over = vec4(uInkColor * word, word);
-    color = over.rgb + color * (1.0 - over.a);
-    coverage = over.a + coverage * (1.0 - over.a);
-  }
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   color += (grain - 0.5) / 255.0 * step(0.002, coverage);
   fragColor = vec4(clamp(color, vec3(0.0), vec3(coverage)), coverage);
@@ -445,7 +427,7 @@ const LiquidEther = ({
       pressure: link(gl, PRESSURE),
       project: link(gl, PROJECT),
       advect: link(gl, ADVECT),
-      ink: link(gl, INK),
+      mix: link(gl, MIX),
       sprite: link(gl, SPRITE, SPRITE_VERTEX),
       display: link(gl, DISPLAY)
     };
@@ -455,8 +437,9 @@ const LiquidEther = ({
     const vao = gl.createVertexArray();
     const size = { width: 1, height: 1 };
     const grid = { width: 0, height: 0 };
-    const inkGrid = { width: 1, height: 1 };
-    let inkTime = 0;
+    const mixGrid = { width: 1, height: 1 };
+    let mixTime = 0;
+    let mixed = false;
     const targets = {};
     const pointer = {
       x: 0,
@@ -598,11 +581,11 @@ const LiquidEther = ({
       const rect = container.getBoundingClientRect();
       const cssWidth = Math.max(1, rect.width);
       const cssHeight = Math.max(1, rect.height);
-      const ratio = Math.min(
-        window.devicePixelRatio || 1,
-        s.maxRatio,
-        Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight))
-      ) * quality;
+      const density = window.devicePixelRatio || 1;
+      const budget = layer ? LAYER_PIXEL_BUDGET : PIXEL_BUDGET;
+      const best = Math.min(density, s.maxRatio, Math.sqrt(budget / (cssWidth * cssHeight)));
+      // thin letters blur below one pixel to a pixel
+      const ratio = layer ? Math.max(Math.min(best, 1), best * quality) : best * quality;
       const width = Math.max(1, Math.round(cssWidth * ratio));
       const height = Math.max(1, Math.round(cssHeight * ratio));
       if (canvas.width !== width || canvas.height !== height) {
@@ -627,11 +610,12 @@ const LiquidEther = ({
       targets.pressure = makeTarget(gridWidth, gridHeight, 1);
       targets.pressureNext = makeTarget(gridWidth, gridHeight, 1);
       if (layer) {
-        const fine = Math.min(1, Math.sqrt(MAX_INK_CELLS / (cssWidth * cssHeight)));
-        inkGrid.width = Math.max(1, Math.round(cssWidth * fine));
-        inkGrid.height = Math.max(1, Math.round(cssHeight * fine));
-        targets.ink = makeTarget(inkGrid.width, inkGrid.height, 1);
-        targets.inkNext = makeTarget(inkGrid.width, inkGrid.height, 1);
+        const fine = Math.min(1, Math.sqrt(MAX_MIX_CELLS / (cssWidth * cssHeight)));
+        mixGrid.width = Math.max(1, Math.round(cssWidth * fine));
+        mixGrid.height = Math.max(1, Math.round(cssHeight * fine));
+        targets.mix = makeTarget(mixGrid.width, mixGrid.height, 1);
+        targets.mixNext = makeTarget(mixGrid.width, mixGrid.height, 1);
+        mixed = false;
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     };
@@ -706,31 +690,45 @@ const LiquidEther = ({
     };
 
     const layerBend = u => {
-      const bend = 0.05 * (layer?.bend ?? 0);
+      const bend = 0.04 * (layer?.bend ?? 0);
       gl.uniform2f(u.uBend, bend / size.width, bend / size.height);
     };
 
-    const carryInk = dt => {
-      inkTime += dt;
-      gl.viewport(0, 0, inkGrid.width, inkGrid.height);
-      run(programs.ink, targets.inkNext, u => {
+    const mixColors = dt => {
+      if (!layer.still) mixTime += dt;
+      gl.viewport(0, 0, mixGrid.width, mixGrid.height);
+      run(programs.mix, targets.mixNext, u => {
         bindTexture(0, targets.velocity.texture, u.uVelocity);
-        bindTexture(1, targets.ink.texture, u.uInk);
-        bindTexture(2, targets.layer.texture, u.uLayer);
+        bindTexture(1, targets.mix.texture, u.uMix);
         gl.uniform2f(u.uSize, size.width, size.height);
-        layerBend(u);
-        gl.uniform1f(u.uScale, layer.inkScale);
-        gl.uniform1f(u.uTime, inkTime);
+        gl.uniform1f(u.uScale, layer.scale);
+        gl.uniform1f(u.uTime, mixTime + layer.phase * 6);
         gl.uniform1f(u.uDt, dt);
-        gl.uniform1f(u.uKeep, Math.pow(0.5, dt / INK_HALF_LIFE));
-        gl.uniform1f(u.uSpread, INK_SPREAD * layer.inkScale * layer.inkScale);
-        gl.uniform1f(u.uSource, layer.ink);
+        gl.uniform1f(u.uFollow, mixed ? 1 - Math.exp(-dt / MIX_FOLLOW) : 1);
+        gl.uniform1f(u.uSpread, MIX_SPREAD * layer.scale * layer.scale);
       });
-      swap('ink', 'inkNext');
+      mixed = true;
+      swap('mix', 'mixNext');
+    };
+
+    // draws nothing but the part of the canvas the layer can reach
+    const clipToLayer = () => {
+      const k = canvas.width / size.width;
+      const edge = pick => layer.sprites.map(pick);
+      const left = Math.floor((Math.min(...edge(a => a.x)) - LAYER_MARGIN) * k);
+      const right = Math.ceil((Math.max(...edge(a => a.x + a.w)) + LAYER_MARGIN) * k);
+      const top = Math.floor((Math.min(...edge(a => a.y)) - LAYER_MARGIN) * k);
+      const bottom = Math.ceil((Math.max(...edge(a => a.y + a.h)) + LAYER_MARGIN) * k);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(left, canvas.height - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
     };
 
     const render = s => {
       gl.viewport(0, 0, canvas.width, canvas.height);
+      if (layer) clipToLayer();
       run(programs.display, null, u => {
         bindTexture(0, targets.velocity.texture, u.uVelocity);
         bindTexture(1, paletteTexture, u.uPalette);
@@ -738,15 +736,15 @@ const LiquidEther = ({
         layerBend(u);
         if (layer) {
           bindTexture(2, targets.layer.texture, u.uLayer);
-          bindTexture(3, targets.ink.texture, u.uInk);
-          gl.uniform3fv(u.uInkColor, parseColor(layer.colors[0]) || [1, 1, 1]);
-          gl.uniform1f(u.uInkShown, layer.fluid);
+          bindTexture(3, targets.mix.texture, u.uMix);
+          gl.uniform1f(u.uSettle, layer.settle);
         }
         gl.uniform2f(u.uSimSize, grid.width, grid.height);
-        gl.uniform1f(u.uSpeedScale, (1.25 * s.intensity * (layer?.fluid ?? 1)) / (0.84 * Math.max(size.width, size.height)));
+        gl.uniform1f(u.uSpeedScale, (1.25 * s.intensity) / (0.84 * Math.max(size.width, size.height)));
         gl.uniform1f(u.uLight, s.light ? 1 : 0);
         gl.uniform4f(u.uBackground, s.background[0], s.background[1], s.background[2], s.background[3]);
       });
+      gl.disable(gl.SCISSOR_TEST);
     };
 
     const wander = t => {
@@ -838,7 +836,7 @@ const LiquidEther = ({
       if (layer) drawLayer();
       gl.disable(gl.BLEND);
       if (dt > 0) simulate(s, dt);
-      if (dt > 0 && layer) carryInk(dt);
+      if (dt > 0 && layer) mixColors(dt);
       render(s);
 
       energy *= keepFor(s.persistence, dt);

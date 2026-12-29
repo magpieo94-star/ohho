@@ -34,7 +34,7 @@ export default function App() {
   const anySheetOpen = !onStart && route.view !== 'home' && !(route.view === 'work' && projectIndex < 0);
 
   // The start page stays a moment after leaving it, while its name flies into
-  // the header. Each return to it starts from the next colour. The portfolio
+  // the header. Each return to it opens on another part of the colours. The portfolio
   // gets ready underneath, once the start page has settled, and is held there
   // until it is entered, so its opening motion plays then and without a wait.
   const [startShown, setStartShown] = useState(onStart);
@@ -60,7 +60,7 @@ export default function App() {
   return (
     <>
       {mounted && <Home inert={anySheetOpen || onStart} held={onStart} />}
-      {startShown && <Start key={visit.current} hue={visit.current} leaving={!onStart} onEnter={closeSheet} />}
+      {startShown && <Start key={visit.current} visit={visit.current} leaving={!onStart} onEnter={closeSheet} />}
 
       <Sheet
         open={route.view === 'work' && projectIndex >= 0}
